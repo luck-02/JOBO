@@ -1,4 +1,4 @@
-# Candidature (POC)
+# TraverseLaRue (POC)
 
 Appli qui trouve les offres de stage et d'alternance et prépare un CV et une lettre sur mesure pour chacune.
 
