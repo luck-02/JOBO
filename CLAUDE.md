@@ -1,4 +1,4 @@
-# CLAUDE.md – Candidature
+# CLAUDE.md – TraverseLaRue
 
 Appli (stage / alternance d'abord) : recherche d'offres, CV + lettre sur mesure, score ATS, fiche entreprise.
 Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit, premium. Cibles ensuite : écoles (B2B).
