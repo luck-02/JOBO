@@ -410,7 +410,13 @@ def swipe_favoris(owner: str = Depends(current_owner)):
 
 
 def _client_ip(request: Request) -> str:
-    # Derrière un proxy (Cloudflare), utiliser l'en-tête CF-Connecting-IP en prod.
+    """Derrière un proxy (Render, Cloudflare), l'IP réelle est dans l'en-tête CLIENT_IP_HEADER.
+    Ne le régler que si le proxy écrase cet en-tête, sinon un client pourrait choisir son IP (et son quota)."""
+    if settings.client_ip_header:
+        # Dernière valeur : celle ajoutée par notre proxy (les premières peuvent venir du client)
+        ip = request.headers.get(settings.client_ip_header, "").split(",")[-1].strip()
+        if ip:
+            return ip[:64]
     return request.client.host if request.client else "inconnu"
 
 

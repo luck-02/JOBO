@@ -73,9 +73,12 @@ Vérifié quand : un invité swipe, se connecte par lien magique, retrouve ses s
 | Périmètre | Comptes, paliers, e2e, RGPD, Tips, mise en ligne | Validé par Noé le 29/11/2026 |
 | Appel d'auth | Passe par notre API (pas de SDK d'auth dans le front) | Respecte « le front n'appelle l'API que via api.ts », clés côté serveur |
 | Invités | L'id anonyme reste pour invité, rattaché au compte à la connexion | On ne perd pas les swipes faits avant le compte |
+| Fournisseur de comptes | Supabase (auth + Postgres) | Choix de Noé le 29/11/2026 |
+| Quotas | Invité 1, inscrit 5 générations/jour | Choix de Noé le 29/11/2026 |
+| Id d'un inscrit | `u:<id Supabase>` | « : » interdit dans X-Client-Id : impossible d'usurper un compte |
 
 ## Pas encore spécifié
-- Fournisseur d'auth, hébergement, quotas : questions posées à Noé le 29/11/2026.
+- Hébergement : question posée à Noé le 29/11/2026, sans réponse.
 - Phase 6 : brouillard, revu au démarrage (dépend de l'hébergeur choisi).
 
 ## Toujours / Jamais
@@ -85,9 +88,9 @@ Vérifié quand : un invité swipe, se connecte par lien magique, retrouve ses s
 ## Avancement
 | Phase | Statut |
 | --- | --- |
-| 1 Comptes | À faire |
-| 2 Paliers | À faire |
-| 3 E2E | À faire |
-| 4 RGPD | À faire |
-| 5 Tips | À faire |
-| 6 Mise en ligne | À faire |
+| 1 Comptes | Fait (30/11) : lien magique Supabase/démo, rattachement invité, front connexion |
+| 2 Paliers | Fait : invité 1, inscrit 5 générations/jour |
+| 3 E2E | Fait : `npm run e2e` passe en mode démo |
+| 4 RGPD | Fait : export, suppression ; pages confidentialité et mentions (placeholders à compléter) |
+| 5 Tips | Fait : 5 fiches statiques |
+| 6 Mise en ligne | Préparé (.env.example, IP derrière proxy, guide Supabase) ; hébergeur à choisir ; Postgres non testé ici |

@@ -33,5 +33,6 @@ class Settings(BaseSettings):
     daily_generation_limit: int = 5       # inscrit
     premium_generation_limit: int = 20    # prévu, pas encore vendu
     max_cv_iterations: int = 3
+    client_ip_header: str = ""            # vide = IP de la connexion
     cors_origins: str = "http://localhost:3000"
     cv_accent_color: str = "#1d4ed8"

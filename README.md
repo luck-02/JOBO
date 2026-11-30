@@ -56,7 +56,23 @@ Sans clés, tout marche en **mode démo** (offres fictives, rédaction sans IA).
    puis `OFFERS_PROVIDER=france_travail` + les deux identifiants.
 2. **Anthropic** : créer une clé sur console.anthropic.com, puis `WRITER_PROVIDER=anthropic` + `ANTHROPIC_API_KEY`.
    Modèle par défaut : Haiku (le moins cher), réglable avec `ANTHROPIC_MODEL`.
-3. **PostgreSQL** (Supabase, Neon…) : changer seulement `DATABASE_URL`.
+3. **Comptes et base (Supabase)** : créer un projet Supabase en région UE (Francfort ou Paris), puis
+   - *Authentication > URL Configuration* : `Site URL` = l'adresse du front, et ajouter `<front>/connexion/retour`
+     aux *Redirect URLs* ;
+   - `.env` : `AUTH_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+     `FRONTEND_URL`, `APP_ENV=production` ;
+   - `DATABASE_URL=postgresql+psycopg://...` (chaîne du *Session pooler*). Les tables se créent au démarrage.
+   - L'e-mail par défaut de Supabase est limité à quelques envois par heure : brancher un SMTP (Brevo, Resend)
+     dans *Authentication > SMTP* avant d'ouvrir à du monde.
+
+## Comptes
+Connexion sans mot de passe par lien magique. On peut tout faire en invité sauf postuler et garder des favoris ;
+à la connexion, ce que le navigateur a fait en invité (swipes, CV, suivi) passe sur le compte.
+Générations par jour : invité 1, inscrit 5. Profil > *Mes données* : export JSON et suppression complète.
+
+## Test de bout en bout
+API et front lancés en mode démo (voir plus haut, `npm run build && npx next start` pour le front), puis
+`cd frontend && npm run e2e` : invité → connexion → CV → postuler → génération → suivi → export → suppression.
 
 ## Architecture (hexagonale)
 ```
