@@ -52,6 +52,11 @@ class SqlProfileRepository:
                 s.add(ProfileRow(owner_id=profile.owner_id, data=asdict(profile)))
             s.commit()
 
+    def delete(self, owner_id: str) -> None:
+        with Session(self._engine) as s:
+            s.query(ProfileRow).filter_by(owner_id=owner_id).delete()
+            s.commit()
+
 
 class ImportedOfferRow(Base):
     __tablename__ = "imported_offers"
@@ -80,6 +85,21 @@ class SqlImportedOfferRepository:
             d = dict(row.data)
             d["contrat"] = ContractType(d["contrat"])
             return Offer(**d)
+
+    def reassign(self, old_owner: str, new_owner: str) -> None:
+        with Session(self._engine) as s:
+            s.query(ImportedOfferRow).filter_by(owner_id=old_owner).update({"owner_id": new_owner})
+            s.commit()
+
+    def delete_owner(self, owner_id: str) -> None:
+        with Session(self._engine) as s:
+            s.query(ImportedOfferRow).filter_by(owner_id=owner_id).delete()
+            s.commit()
+
+    def list_owner(self, owner_id: str) -> list[Offer]:
+        with Session(self._engine) as s:
+            ids = [r.id for r in s.query(ImportedOfferRow).filter_by(owner_id=owner_id).all()]
+        return [o for o in (self.get(i) for i in ids) if o]
 
 
 class CandidatureRow(Base):
@@ -204,4 +224,9 @@ class SqlPreferencesRepository:
         with Session(self._engine) as s:
             s.merge(PreferencesRow(owner_id=owner_id, data={
                 "contrats": [c.value for c in p.contrats], "departements": p.departements, "mots_cles": p.mots_cles}))
+            s.commit()
+
+    def delete(self, owner_id: str) -> None:
+        with Session(self._engine) as s:
+            s.query(PreferencesRow).filter_by(owner_id=owner_id).delete()
             s.commit()

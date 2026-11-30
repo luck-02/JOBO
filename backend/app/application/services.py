@@ -7,6 +7,10 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..domain import ats
+from ..domain.accounts import (
+    Palier, Session, candidatures_a_ajouter, email_valide, est_compte, owner_du_compte, palier_de,
+    preferences_a_garder, profil_a_garder, reactions_a_ajouter,
+)
 from ..domain.models import (
     CompanyInfo,
     DocumentKind,
@@ -24,6 +28,7 @@ from ..domain.swipe import (
 )
 from ..domain.tracking import Candidature, Etape, Statut, Stats, changer_statut, stats
 from ..domain.ports import (
+    AuthProvider,
     CandidatureRepository,
     CompanyInfoSource,
     CvParser,
@@ -56,6 +61,14 @@ class QuotaExceeded(Exception):
 
 class AccountRequired(Exception):
     """Les invités swipent librement ; postuler ou mettre en favori demande un compte."""
+
+
+class CvRequired(Exception):
+    """Connecté, mais sans CV de base importé : impossible de postuler."""
+
+
+class InvalidSession(Exception):
+    pass
 
 
 @dataclass
@@ -223,7 +236,7 @@ class GenerationService:
     renderer: PdfRenderer
     storage: FileStorage
     limiter: UsageLimiter
-    daily_limit: int
+    limits: dict[Palier, int]        # générations par jour selon le palier
     max_iterations: int = 3          # boucle de correction de la skill : 3 versions maximum
     tracking: TrackingService | None = None
 
@@ -236,8 +249,11 @@ class GenerationService:
         """Les 10 questions propres à CETTE offre, sans IA."""
         return questions_for_offer(self.profiles.get(owner_id), self.offers.get(offer_id))
 
-    def remaining(self, subject: str) -> int:
-        return self.limiter.remaining(subject, self.daily_limit)
+    def limit_for(self, owner_id: str) -> int:
+        return self.limits[palier_de(owner_id)]
+
+    def remaining(self, owner_id: str, subject: str) -> int:
+        return self.limiter.remaining(subject, self.limit_for(owner_id))
 
     def generate(self, owner_id: str, quota_subject: str, offer_id: str,
                  kinds: list[DocumentKind], instructions: str = "",
@@ -246,7 +262,7 @@ class GenerationService:
         if not profile.is_complete():
             raise ProfileIncomplete()
         offer = self.offers.get(offer_id)
-        if not self.limiter.check_and_consume(quota_subject, self.daily_limit):
+        if not self.limiter.check_and_consume(quota_subject, self.limit_for(owner_id)):
             raise QuotaExceeded()
 
         answers = clean_answers(answers or [])
@@ -329,8 +345,11 @@ class SwipeService:
         return composer_pile(candidates, self.reactions.list(owner_id), taille)
 
     def reagir(self, owner_id: str, offer_id: str, type_: TypeReaction) -> Reaction:
-        if type_ in (TypeReaction.POSTULER, TypeReaction.FAVORI) and not self.profiles.get(owner_id).is_onboarded():
-            raise AccountRequired()
+        if type_ in (TypeReaction.POSTULER, TypeReaction.FAVORI):
+            if not est_compte(owner_id):
+                raise AccountRequired()
+            if not self.profiles.get(owner_id).is_onboarded():
+                raise CvRequired()
         offer = self.offers.get(offer_id)
         r = nouvelle_reaction(owner_id, offer, type_, self.today(), self.now())
         self.reactions.save(r)
@@ -407,3 +426,64 @@ def _slug(text: str) -> str:
     text = ats.normalize(text)
     text = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
     return text[:60]
+
+
+@dataclass
+class AccountService:
+    """Connexion par lien magique et rattachement des données faites en invité."""
+    auth: AuthProvider
+    profiles: ProfileRepository
+    prefs: PreferencesRepository
+    reactions: ReactionRepository
+    candidatures: CandidatureRepository
+    imported: ImportedOfferRepository
+
+    def send_link(self, email: str, redirect_to: str) -> str | None:
+        e = email_valide(email)
+        if e is None:
+            raise UserFacingError("Adresse e-mail invalide")
+        return self.auth.send_magic_link(e, redirect_to)
+
+    def owner_from_token(self, access_token: str) -> tuple[str, str]:
+        """Renvoie (owner_id, email) ; lève InvalidSession si le jeton est faux ou expiré."""
+        u = self.auth.user_from_token(access_token)
+        if u is None:
+            raise InvalidSession()
+        return owner_du_compte(u.id), u.email
+
+    def refresh(self, refresh_token: str) -> Session:
+        s = self.auth.refresh(refresh_token)
+        if s is None:
+            raise InvalidSession()
+        return s
+
+    def attach_guest(self, owner: str, guest: str) -> None:
+        """Ce que l'invité a fait (swipes, CV, suivi...) passe sur son compte. Le compte gagne en cas de doublon."""
+        if not est_compte(owner) or est_compte(guest) or owner == guest:
+            return
+        p = profil_a_garder(self.profiles.get(owner), self.profiles.get(guest), owner)
+        if p is not None:
+            self.profiles.save(p)
+        self.profiles.delete(guest)
+
+        pr = preferences_a_garder(self.prefs.get(owner), self.prefs.get(guest))
+        if pr is not None:
+            self.prefs.save(owner, pr)
+        self.prefs.delete(guest)
+
+        guest_reactions = self.reactions.list(guest)
+        for r in reactions_a_ajouter(self.reactions.list(owner), guest_reactions, owner):
+            self.reactions.save(r)
+        for r in guest_reactions:
+            self.reactions.delete(guest, r.offer_id)
+
+        guest_cands = self.candidatures.list(guest)
+        moved = {c.id for c in candidatures_a_ajouter(self.candidatures.list(owner), guest_cands, owner)}
+        for c in guest_cands:
+            if c.id in moved:
+                c.owner_id = owner
+                self.candidatures.save(c)
+            else:
+                self.candidatures.delete(c.id)
+
+        self.imported.reassign(guest, owner)

@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .application.services import (
-    CompanyService, GenerationService, ImportService, OfferService, OnboardingService, ProfileService,
+    AccountService, CompanyService, GenerationService, ImportService, OfferService, OnboardingService, ProfileService,
     SwipeService, TrackingService,
 )
 from .config import Settings
+from .domain.accounts import Palier
 
 
 @dataclass
@@ -22,6 +23,7 @@ class Container:
     tracking: TrackingService
     storage: object
     swipe: SwipeService
+    accounts: AccountService
 
 
 def build(settings: Settings) -> Container:
@@ -74,9 +76,25 @@ def build(settings: Settings) -> Container:
     generation = GenerationService(
         offers=offers, profiles=profiles, companies=companies, writer=writer,
         renderer=WeasyPrintRenderer(settings.cv_accent_color), storage=storage,
-        limiter=InMemoryDailyLimiter(), daily_limit=settings.daily_generation_limit,
+        limiter=InMemoryDailyLimiter(),
+        limits={Palier.INVITE: settings.guest_generation_limit, Palier.INSCRIT: settings.daily_generation_limit,
+                Palier.PREMIUM: settings.premium_generation_limit},
         max_iterations=settings.max_cv_iterations, tracking=tracking,
     )
-    swipe = SwipeService(offers, profiles, tracking, SqlReactionRepository(settings.database_url),
-                         SqlPreferencesRepository(settings.database_url))
-    return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe)
+    reactions = SqlReactionRepository(settings.database_url)
+    prefs = SqlPreferencesRepository(settings.database_url)
+    swipe = SwipeService(offers, profiles, tracking, reactions, prefs)
+    accounts = AccountService(_auth(settings), profiles.repo, prefs, reactions, tracking.repo, imported)
+    return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe,
+                     accounts)
+
+
+def _auth(settings: Settings):
+    if settings.auth_provider == "supabase":
+        from .adapters.auth.supabase import SupabaseAuthProvider
+        return SupabaseAuthProvider(settings.supabase_url, settings.supabase_anon_key,
+                                    settings.supabase_service_role_key)
+    if settings.app_env == "production":
+        raise RuntimeError("AUTH_PROVIDER=demo interdit en production : n'importe qui pourrait se connecter")
+    from .adapters.auth.demo import DemoAuthProvider
+    return DemoAuthProvider()

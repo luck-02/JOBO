@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .accounts import Session, Utilisateur
 from .questions import Answer
 from .swipe import Preferences, Reaction
 from .tracking import Candidature
@@ -66,6 +67,8 @@ class ProfileRepository(Protocol):
 
     def save(self, profile: Profile) -> None: ...
 
+    def delete(self, owner_id: str) -> None: ...
+
 
 class FileStorage(Protocol):
     """Stockage des fichiers générés (disque local, S3, Supabase Storage...)."""
@@ -89,6 +92,12 @@ class ImportedOfferRepository(Protocol):
     def save(self, owner_id: str, offer: Offer) -> None: ...
 
     def get(self, offer_id: str) -> Offer | None: ...
+
+    def reassign(self, old_owner: str, new_owner: str) -> None: ...
+
+    def list_owner(self, owner_id: str) -> list[Offer]: ...
+
+    def delete_owner(self, owner_id: str) -> None: ...
 
 
 class OfferLinkReader(Protocol):
@@ -147,3 +156,19 @@ class PreferencesRepository(Protocol):
     def get(self, owner_id: str) -> "Preferences | None": ...
 
     def save(self, owner_id: str, p: "Preferences") -> None: ...
+
+    def delete(self, owner_id: str) -> None: ...
+
+
+class AuthProvider(Protocol):
+    """Comptes par lien magique (Supabase en prod, démo en local et en test)."""
+
+    def send_magic_link(self, email: str, redirect_to: str) -> str | None:
+        """Envoie le lien par e-mail. En démo, renvoie le lien au lieu de l'envoyer."""
+        ...
+
+    def user_from_token(self, access_token: str) -> "Utilisateur | None": ...
+
+    def refresh(self, refresh_token: str) -> "Session | None": ...
+
+    def delete_user(self, user_id: str) -> None: ...
