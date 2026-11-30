@@ -13,3 +13,4 @@ __pycache__/
 
 # Données locales (profils, CV, PDF générés) : jamais dans git (RGPD)
 backend/data/
+frontend/e2e/echec.png
