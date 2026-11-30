@@ -77,6 +77,8 @@ class FileStorage(Protocol):
 
     def get(self, key: str) -> bytes | None: ...
 
+    def delete(self, key: str) -> None: ...
+
 
 class UsageLimiter(Protocol):
     """Quotas : invités, inscrits, premium."""

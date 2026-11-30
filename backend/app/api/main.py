@@ -1,6 +1,7 @@
 """Adaptateur HTTP (FastAPI). Ne contient aucune règle métier."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict
 
@@ -465,3 +466,19 @@ def me(authorization: str = Header(default=""), owner: str = Depends(current_own
     email = container.accounts.owner_from_token(_bearer(authorization))[1] if est_compte(owner) else ""
     return {"connecte": est_compte(owner), "email": email, "palier": palier_de(owner).value,
             "onboarded": container.profiles.get(owner).is_onboarded()}
+
+
+
+# ---------------- RGPD ----------------
+
+@app.get("/api/me/export")
+def me_export(owner: str = Depends(current_owner)):
+    data = container.accounts.export(owner)
+    return Response(json.dumps(data, ensure_ascii=False, indent=2, default=str), media_type="application/json",
+                    headers={"Content-Disposition": 'attachment; filename="mes-donnees.json"'})
+
+
+@app.delete("/api/me")
+def me_delete(owner: str = Depends(current_owner)):
+    container.accounts.delete_everything(owner)
+    return {"ok": True}

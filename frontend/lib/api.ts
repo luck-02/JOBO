@@ -155,6 +155,12 @@ export const auth = {
   },
   me: () => call<Me>("/api/me"),
   logout: () => writeSession(null),
+  exportData: () => call<Record<string, unknown>>("/api/me/export"),
+  /** Supprime tout (données, fichiers, compte) puis repasse en invité. */
+  deleteAccount: async () => {
+    await call<{ ok: boolean }>("/api/me", { method: "DELETE" });
+    writeSession(null);
+  },
 };
 
 export const api = {

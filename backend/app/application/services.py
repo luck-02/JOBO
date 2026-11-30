@@ -8,7 +8,7 @@ from datetime import date
 
 from ..domain import ats
 from ..domain.accounts import (
-    Palier, Session, candidatures_a_ajouter, email_valide, est_compte, owner_du_compte, palier_de,
+    PREFIXE_COMPTE, Palier, Session, candidatures_a_ajouter, email_valide, est_compte, owner_du_compte, palier_de,
     preferences_a_garder, profil_a_garder, reactions_a_ajouter,
 )
 from ..domain.models import (
@@ -437,6 +437,7 @@ class AccountService:
     reactions: ReactionRepository
     candidatures: CandidatureRepository
     imported: ImportedOfferRepository
+    storage: FileStorage
 
     def send_link(self, email: str, redirect_to: str) -> str | None:
         e = email_valide(email)
@@ -487,3 +488,32 @@ class AccountService:
                 self.candidatures.delete(c.id)
 
         self.imported.reassign(guest, owner)
+
+    # ---------- RGPD ----------
+
+    def export(self, owner: str) -> dict:
+        """Toutes les données de la personne, lisibles (droit d'accès et de portabilité)."""
+        from dataclasses import asdict
+        prefs = self.prefs.get(owner)
+        profile = self.profiles.get(owner)
+        return {
+            "profil": asdict(profile) if profile else None,
+            "preferences": asdict(prefs) if prefs else None,
+            "swipes": [asdict(r) for r in self.reactions.list(owner)],
+            "candidatures": [asdict(c) for c in self.candidatures.list(owner)],
+            "offres_importees": [asdict(o) for o in self.imported.list_owner(owner)],
+        }
+
+    def delete_everything(self, owner: str) -> None:
+        """Droit à l'effacement : données, fichiers générés, puis le compte d'auth lui-même."""
+        for c in self.candidatures.list(owner):
+            for url in c.fichiers.values():
+                self.storage.delete(url.removeprefix("/api/files/"))
+            self.candidatures.delete(c.id)
+        for r in self.reactions.list(owner):
+            self.reactions.delete(owner, r.offer_id)
+        self.prefs.delete(owner)
+        self.profiles.delete(owner)
+        self.imported.delete_owner(owner)
+        if est_compte(owner):
+            self.auth.delete_user(owner.removeprefix(PREFIXE_COMPTE))

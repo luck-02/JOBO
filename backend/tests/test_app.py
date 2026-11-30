@@ -645,3 +645,21 @@ def test_supabase_adapter():
     assert sb.user_from_token("mauvais") is None
     assert sb.refresh("r1").refresh_token == "r2"
     sb.delete_user("uuid-1")
+
+
+def test_rgpd_export_then_delete_everything():
+    a = login("rgpd@example.com")
+    client.put("/api/profile", json=PROFILE, headers=a)
+    client.post("/api/swipe/reactions", json={"offer_id": "demo-1", "type": "favori"}, headers=a)
+    gen = client.post("/api/offers/demo-1/generate", json={"kinds": ["cv"]}, headers=a).json()
+    url = gen["urls"]["cv"]
+    assert client.get(url).status_code == 200
+
+    data = client.get("/api/me/export", headers=a).json()
+    assert data["profil"]["prenom"] == "Camille" and data["swipes"][0]["offer_id"] == "demo-1"
+    assert data["candidatures"][0]["fichiers"]["cv"] == url
+
+    assert client.delete("/api/me", headers=a).status_code == 200
+    assert client.get(url).status_code == 404              # le PDF généré est effacé
+    after = client.get("/api/me/export", headers=a).json()
+    assert after == {"profil": None, "preferences": None, "swipes": [], "candidatures": [], "offres_importees": []}

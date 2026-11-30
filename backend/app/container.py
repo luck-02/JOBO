@@ -84,7 +84,7 @@ def build(settings: Settings) -> Container:
     reactions = SqlReactionRepository(settings.database_url)
     prefs = SqlPreferencesRepository(settings.database_url)
     swipe = SwipeService(offers, profiles, tracking, reactions, prefs)
-    accounts = AccountService(_auth(settings), profiles.repo, prefs, reactions, tracking.repo, imported)
+    accounts = AccountService(_auth(settings), profiles.repo, prefs, reactions, tracking.repo, imported, storage)
     return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe,
                      accounts)
 
