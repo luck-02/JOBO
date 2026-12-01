@@ -92,12 +92,49 @@ export function clientId(): string {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+// ---------- Session (compte par lien magique) ----------
+export interface AuthSession { access_token: string; refresh_token: string; expires_at: number }
+export interface Me { connecte: boolean; email: string; palier: "invite" | "inscrit" | "premium"; onboarded: boolean }
+
+function readSession(): AuthSession | null {
+  try { return JSON.parse(localStorage.getItem("session") ?? "null"); } catch { return null; }
+}
+function writeSession(s: AuthSession | null) {
+  try { s ? localStorage.setItem("session", JSON.stringify(s)) : localStorage.removeItem("session"); } catch {}
+}
+
+let refreshing: Promise<boolean> | null = null;
+async function refreshSession(): Promise<boolean> {
+  const s = readSession();
+  if (!s?.refresh_token) return false;
+  refreshing ??= fetch(`${API_URL}/api/auth/refresh`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: s.refresh_token }),
+  }).then(async (r) => {
+    if (!r.ok) { writeSession(null); return false; }
+    const d = await r.json();
+    writeSession({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + d.expires_in * 1000 });
+    return true;
+  }).catch(() => false).finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+async function call<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const isForm = init.body instanceof FormData;
+  let s = readSession();
+  if (s && s.expires_at - Date.now() < 60_000 && await refreshSession()) s = readSession();
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { ...(isForm ? {} : { "Content-Type": "application/json" }), "X-Client-Id": clientId(), ...(init.headers ?? {}) },
+    headers: {
+      ...(isForm ? {} : { "Content-Type": "application/json" }), "X-Client-Id": clientId(),
+      ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}), ...(init.headers ?? {}),
+    },
   });
+  if (res.status === 401 && s && retry) {
+    // Jeton refusé : on tente un rafraîchissement, sinon on repasse en invité
+    if (await refreshSession()) return call<T>(path, init, false);
+    writeSession(null);
+  }
   if (!res.ok) {
     let msg = `Erreur ${res.status}`;
     try { msg = (await res.json()).detail ?? msg; } catch {}
@@ -105,6 +142,26 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return res.json() as Promise<T>;
 }
+
+export const auth = {
+  connecte: () => readSession() !== null,
+  sendLink: (email: string) =>
+    call<{ envoye: boolean; lien_demo: string | null }>("/api/auth/lien", { method: "POST", body: JSON.stringify({ email }) }),
+  /** Retour du lien magique : garde la session et rattache au compte ce que ce navigateur a fait en invité. */
+  open: async (access_token: string, refresh_token: string, expires_in: number) => {
+    writeSession({ access_token, refresh_token, expires_at: Date.now() + expires_in * 1000 });
+    try { return await call<{ email: string; palier: string }>("/api/auth/session", { method: "POST" }, false); }
+    catch (e) { writeSession(null); throw e; }
+  },
+  me: () => call<Me>("/api/me"),
+  logout: () => writeSession(null),
+  exportData: () => call<Record<string, unknown>>("/api/me/export"),
+  /** Supprime tout (données, fichiers, compte) puis repasse en invité. */
+  deleteAccount: async () => {
+    await call<{ ok: boolean }>("/api/me", { method: "DELETE" });
+    writeSession(null);
+  },
+};
 
 export const api = {
   search: (q: string, lieu: string, contrat: string) =>
@@ -150,7 +207,7 @@ export const api = {
     call<Candidature>(`/api/swipe/reactions/${encodeURIComponent(offer_id)}/brouillon`, { method: "POST", body: JSON.stringify({ reponses }) }),
   passees: () => call<Reaction[]>("/api/swipe/passees"),
   favoris: () => call<Reaction[]>("/api/swipe/favoris"),
-  quota: () => call<{ restant: number; limite: number }>("/api/quota"),
+  quota: () => call<{ restant: number; limite: number; palier: string }>("/api/quota"),
   generate: (id: string, kinds: string[], instructions: string, reponses: { question: string; reponse: string }[]) =>
     call<Generation>(`/api/offers/${encodeURIComponent(id)}/generate`, {
       method: "POST", body: JSON.stringify({ kinds, instructions, reponses }),

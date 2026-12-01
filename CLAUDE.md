@@ -23,8 +23,13 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
 
 - Swipe mobile (Accueil sur mobile) : règles dans `domain/swipe.py` (réactions postuler / passer / favori, raison
   facultative qui affine la pile sans IA, offres passées listées 30 jours, rappel favori unique à J+7),
-  `SwipeService`, routes `/api/swipe/*` et `/api/preferences`. Postuler ou favori exige un profil importé
-  (`is_onboarded`, en attendant les vrais comptes). Statut `brouillon` dans le Suivi.
+  `SwipeService`, routes `/api/swipe/*` et `/api/preferences`. Postuler ou favori exige un compte (401) puis
+  un CV importé (409). Statut `brouillon` dans le Suivi.
+
+- Comptes : lien magique (`AuthProvider` : Supabase ou démo), règles dans `domain/accounts.py`. Un inscrit a
+  l'owner `u:<id>` (le « : » est refusé dans `X-Client-Id`), un invité son id de navigateur. À la connexion,
+  `AccountService.attach_guest` rattache les données de l'invité ; le compte gagne en cas de doublon.
+  Quotas par palier (invité 1, inscrit 5 générations/jour), comptés par compte pour un inscrit, par IP sinon.
 
 ## Règles produit non négociables
 - L'IA n'invente jamais une expérience, un chiffre, une date ou un outil. Postes, entreprises et dates
@@ -38,6 +43,8 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
 - API : `cd backend && uvicorn app.api.main:app --reload --env-file ../.env`
 - Front : `cd frontend && npm run dev` ; build : `npm run build`
 - Tout : `docker compose up --build`
+- Tests sur Postgres : `TEST_DATABASE_URL=postgresql+psycopg://... pytest -q` ; e2e : `cd frontend && npm run e2e`
+- Mise en ligne : `DEPLOIEMENT.md` (Supabase + Render via `render.yaml` + Vercel)
 
 ## Conventions
 - Python 3.12, dataclasses dans le domaine, typage partout.

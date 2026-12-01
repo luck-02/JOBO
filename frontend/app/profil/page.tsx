@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import CompteCard from "../../components/CompteCard";
 import { api, type Experience, type Formation, type Profile } from "../../lib/api";
 
 const EMPTY_EXP: Experience = { poste: "", entreprise: "", ville: "", debut: "", fin: "", type: "", missions: [], outils: [] };
@@ -30,6 +31,7 @@ export default function ProfilPage() {
 
   return (
     <form onSubmit={save}>
+      <CompteCard />
       <a href="/bienvenue" className="card onboarding-cta">
         <b>{p.a_un_cv ? "CV de base importé ✔" : "Importer mon CV de base"}</b>
         <span className="small">Importer un nouveau CV de base</span>
