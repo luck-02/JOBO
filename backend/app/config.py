@@ -19,6 +19,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./data/app.db"
     storage_dir: str = "./data/files"
+    storage_provider: str = "local"       # "local" (disque) ou "supabase" (bucket privé)
+    supabase_bucket: str = "documents"
 
     # Comptes : "demo" (local, tests) ou "supabase"
     app_env: str = "development"          # "production" interdit l'auth de démo

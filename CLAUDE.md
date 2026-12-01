@@ -43,6 +43,8 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
 - API : `cd backend && uvicorn app.api.main:app --reload --env-file ../.env`
 - Front : `cd frontend && npm run dev` ; build : `npm run build`
 - Tout : `docker compose up --build`
+- Tests sur Postgres : `TEST_DATABASE_URL=postgresql+psycopg://... pytest -q` ; e2e : `cd frontend && npm run e2e`
+- Mise en ligne : `DEPLOIEMENT.md` (Supabase + Render via `render.yaml` + Vercel)
 
 ## Conventions
 - Python 3.12, dataclasses dans le domaine, typage partout.

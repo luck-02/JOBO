@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
-from sqlalchemy import JSON, Column, DateTime, String, create_engine, func
+from datetime import date
+
+from sqlalchemy import JSON, Column, Date, DateTime, Integer, String, create_engine, func, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, declarative_base
 
 from ...domain.models import ContractType, Experience, Formation, Offer, Profile
@@ -229,4 +232,46 @@ class SqlPreferencesRepository:
     def delete(self, owner_id: str) -> None:
         with Session(self._engine) as s:
             s.query(PreferencesRow).filter_by(owner_id=owner_id).delete()
+            s.commit()
+
+
+class UsageRow(Base):
+    __tablename__ = "usage"
+    subject = Column(String(128), primary_key=True)
+    day = Column(Date, primary_key=True)
+    count = Column(Integer, nullable=False, default=0)
+
+
+class SqlDailyLimiter:
+    """Quota par jour et par sujet, gardé en base : survit aux redémarrages et marche avec plusieurs instances.
+    L'incrément est conditionnel (count < limite) dans une seule requête, donc sans course entre deux requêtes."""
+
+    def __init__(self, url: str, today=date.today):
+        self._engine = _engine(url)
+        self._today = today
+
+    def check_and_consume(self, subject: str, limit: int) -> bool:
+        day = self._today()
+        with Session(self._engine) as s:
+            if s.get(UsageRow, (subject, day)) is None:
+                try:
+                    s.add(UsageRow(subject=subject, day=day, count=0))
+                    s.commit()
+                except IntegrityError:      # créée en même temps par une autre requête
+                    s.rollback()
+            res = s.execute(update(UsageRow)
+                            .where(UsageRow.subject == subject, UsageRow.day == day, UsageRow.count < limit)
+                            .values(count=UsageRow.count + 1))
+            s.commit()
+            return res.rowcount == 1
+
+    def remaining(self, subject: str, limit: int) -> int:
+        with Session(self._engine) as s:
+            row = s.get(UsageRow, (subject, self._today()))
+            return max(0, limit - (row.count if row else 0))
+
+    def reset(self) -> None:
+        """Tests et administration : remet tous les compteurs à zéro."""
+        with Session(self._engine) as s:
+            s.query(UsageRow).delete()
             s.commit()

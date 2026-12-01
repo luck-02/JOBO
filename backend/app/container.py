@@ -54,11 +54,12 @@ def build(settings: Settings) -> Container:
 
     from .adapters.cv.reader import PdfDocxCvReader
     from .adapters.db.sqlalchemy_repo import (
+        SqlDailyLimiter,
         SqlCandidatureRepository, SqlImportedOfferRepository, SqlPreferencesRepository, SqlProfileRepository,
         SqlReactionRepository,
     )
     from .adapters.web.fetcher import SafePageFetcher, WebOfferLinkReader
-    from .adapters.infra import InMemoryDailyLimiter, LocalFileStorage
+    from .adapters.infra import LocalFileStorage
     from .adapters.pdf.weasyprint_renderer import WeasyPrintRenderer
 
     if settings.database_url.startswith("sqlite:///./"):
@@ -71,12 +72,17 @@ def build(settings: Settings) -> Container:
     imports = ImportService(WebOfferLinkReader(SafePageFetcher(), ft), extractor, imported)
     onboarding = OnboardingService(profiles, PdfDocxCvReader(), cv_parser)
     companies = CompanyService(company_source)
-    storage = LocalFileStorage(settings.storage_dir)
+    if settings.storage_provider == "supabase":
+        from .adapters.storage_supabase import SupabaseFileStorage
+        storage = SupabaseFileStorage(settings.supabase_url, settings.supabase_service_role_key,
+                                      settings.supabase_bucket)
+    else:
+        storage = LocalFileStorage(settings.storage_dir)
     tracking = TrackingService(SqlCandidatureRepository(settings.database_url))
     generation = GenerationService(
         offers=offers, profiles=profiles, companies=companies, writer=writer,
         renderer=WeasyPrintRenderer(settings.cv_accent_color), storage=storage,
-        limiter=InMemoryDailyLimiter(),
+        limiter=SqlDailyLimiter(settings.database_url),
         limits={Palier.INVITE: settings.guest_generation_limit, Palier.INSCRIT: settings.daily_generation_limit,
                 Palier.PREMIUM: settings.premium_generation_limit},
         max_iterations=settings.max_cv_iterations, tracking=tracking,

@@ -7,7 +7,7 @@ import pytest
 tmp = tempfile.mkdtemp()
 os.environ.update({
     "OFFERS_PROVIDER": "demo", "WRITER_PROVIDER": "demo", "COMPANY_PROVIDER": "demo",
-    "DATABASE_URL": f"sqlite:///{tmp}/t.db", "STORAGE_DIR": f"{tmp}/files", "DAILY_GENERATION_LIMIT": "3", "GUEST_GENERATION_LIMIT": "3",
+    "DATABASE_URL": os.environ.get("TEST_DATABASE_URL", f"sqlite:///{tmp}/t.db"), "STORAGE_DIR": f"{tmp}/files", "DAILY_GENERATION_LIMIT": "3", "GUEST_GENERATION_LIMIT": "3",
 })
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -235,7 +235,7 @@ def test_import_text_then_generate():
     d = client.get(f"/api/offers/{oid}", headers=H2).json()
     assert d["contrat"] == "alternance"
     from app.api.main import container
-    container.generation.limiter._counts.clear()  # quota consommé par les tests précédents
+    container.generation.limiter.reset()  # quota consommé par les tests précédents
     g = client.post(f"/api/offers/{oid}/generate", json={"kinds": ["cv"]}, headers=H2)
     assert g.status_code == 200 and g.json()["ats"]["score"] > 0
     assert client.post("/api/offers/import", json={"texte": "trop court"}, headers=H2).status_code == 422
@@ -317,7 +317,7 @@ def test_answers_reach_the_writer():
             return real.write_letter(*a, **k)
 
     container.generation.writer = Spy()
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     try:
         client.put("/api/profile", json=PROFILE, headers=H)
         body = {"kinds": ["cv"], "instructions": "Je vise les PME",
@@ -396,7 +396,7 @@ def test_correction_loop_keeps_best_and_stops_at_3():
 
     real = container.generation.writer
     container.generation.writer = Writer()
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     try:
         client.put("/api/profile", json=PROFILE, headers=H)
         out = client.post("/api/offers/demo-1/generate", json={"kinds": ["cv"]}, headers=H).json()
@@ -431,7 +431,7 @@ def test_tracking_rules_relance_and_stats():
 
 def test_generation_adds_offer_to_crm_once():
     from app.api.main import container
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     hdr = {"X-Client-Id": "crm-user-0001"}
     client.put("/api/profile", json=PROFILE, headers=hdr)
     r1 = client.post("/api/offers/demo-2/generate", json={"kinds": ["cv"]}, headers=hdr).json()
@@ -663,3 +663,40 @@ def test_rgpd_export_then_delete_everything():
     assert client.get(url).status_code == 404              # le PDF généré est effacé
     after = client.get("/api/me/export", headers=a).json()
     assert after == {"profil": None, "preferences": None, "swipes": [], "candidatures": [], "offres_importees": []}
+
+
+def test_sql_limiter_survives_restart_and_resets_daily():
+    from datetime import date, timedelta
+    from app.adapters.db.sqlalchemy_repo import SqlDailyLimiter
+    url = f"sqlite:///{tmp}/limiter.db"
+    day = [date(2026, 12, 1)]
+    a = SqlDailyLimiter(url, today=lambda: day[0])
+    assert [a.check_and_consume("u:x", 2) for _ in range(3)] == [True, True, False]
+    b = SqlDailyLimiter(url, today=lambda: day[0])          # « redémarrage » : nouvelle instance
+    assert b.remaining("u:x", 2) == 0 and not b.check_and_consume("u:x", 2)
+    assert b.remaining("ip:1.2.3.4", 2) == 2                 # sujets séparés
+    day[0] += timedelta(days=1)
+    assert b.check_and_consume("u:x", 2)                     # nouveau jour, nouveau quota
+
+
+def test_supabase_storage_adapter():
+    from app.adapters.storage_supabase import SupabaseFileStorage
+    store: dict[str, bytes] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.headers["authorization"] == "Bearer service"
+        key = req.url.path.removeprefix("/storage/v1/object/documents/")
+        if req.method == "POST":
+            store[key] = req.content
+            return httpx.Response(200, json={})
+        if req.method == "GET":
+            return httpx.Response(200, content=store[key]) if key in store else httpx.Response(400)
+        store.pop(key, None)
+        return httpx.Response(200, json={})
+
+    s = SupabaseFileStorage("https://x.supabase.co", "service", transport=httpx.MockTransport(handler))
+    s.put("abc123def456/CV_x.pdf", b"%PDF")
+    assert s.get("abc123def456/CV_x.pdf") == b"%PDF"
+    s.delete("abc123def456/CV_x.pdf")
+    assert s.get("abc123def456/CV_x.pdf") is None
+    assert s.get("../secret/x.pdf") is None

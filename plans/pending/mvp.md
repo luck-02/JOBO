@@ -93,4 +93,5 @@ Vérifié quand : un invité swipe, se connecte par lien magique, retrouve ses s
 | 3 E2E | Fait : `npm run e2e` passe en mode démo |
 | 4 RGPD | Fait : export, suppression ; pages confidentialité et mentions (placeholders à compléter) |
 | 5 Tips | Fait : 5 fiches statiques |
-| 6 Mise en ligne | Préparé (.env.example, IP derrière proxy, guide Supabase) ; hébergeur à choisir ; Postgres non testé ici |
+| 6 Mise en ligne | Prêt (01/12) : Postgres testé (44 tests), quotas en base, PDF dans Supabase Storage, render.yaml, DEPLOIEMENT.md. Reste : comptes à créer par Noé |
+| Pages légales | Reportées par Noé le 01/12 (placeholders en place) |
