@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import CompteCard from "../../components/CompteCard";
+import LettreCard from "../../components/LettreCard";
 import { api, type Experience, type Formation, type Profile } from "../../lib/api";
 
 const EMPTY_EXP: Experience = { poste: "", entreprise: "", ville: "", debut: "", fin: "", type: "", missions: [], outils: [] };
@@ -36,6 +37,7 @@ export default function ProfilPage() {
         <b>{p.a_un_cv ? "CV de base importé ✔" : "Importer mon CV de base"}</b>
         <span className="small">Importer un nouveau CV de base</span>
       </a>
+      <LettreCard initiale={p.lettre_base ?? ""} />
       <section className="card">
         <h2>Moi</h2>
         <div className="row">

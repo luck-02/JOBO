@@ -60,6 +60,8 @@ class Profile:
     interets: list[str] = field(default_factory=list)
     # Texte du CV de base importé à l'inscription
     cv_base: str = ""
+    # Lettre de motivation type (facultative) : sert de modèle de ton, jamais de source de faits
+    lettre_base: str = ""
 
     @property
     def nom_complet(self) -> str:

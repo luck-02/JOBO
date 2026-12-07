@@ -31,6 +31,12 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
   `AccountService.attach_guest` rattache les données de l'invité ; le compte gagne en cas de doublon.
   Quotas par palier (invité 1, inscrit 5 générations/jour), comptés par compte pour un inscrit, par IP sinon.
 
+- Accompagnement (onglet Conseils) : règles dans `domain/guide.py` (quiz d'orientation à 6 profils, message du jour,
+  filtre des associations, étapes du parcours calculées depuis les données), `GuideService`, routes `/api/guide/*`,
+  `/api/orientation/*`, `/api/parcours`. Les contenus (articles, associations, aides, métiers, filières, quiz)
+  sont dans `backend/app/content/*.json` (port `ContentSource`) : on les modifie sans toucher au code.
+- Lettre type (`Profile.lettre_base`, `/api/profile/lettre`) : modèle de ton pour la lettre, jamais source de faits.
+
 ## Règles produit non négociables
 - L'IA n'invente jamais une expérience, un chiffre, une date ou un outil. Postes, entreprises et dates
   sont recopiés depuis le profil par `adapters/llm/common.py`, jamais pris dans la réponse de l'IA.

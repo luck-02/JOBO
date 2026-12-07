@@ -21,6 +21,7 @@ from ..domain.models import (
     Profile,
 )
 from ..domain.errors import UserFacingError
+from ..domain import guide
 from ..domain.questions import Answer, Question, analyse_with_answers, clean_answers, questions_for_offer
 from ..domain.swipe import (
     Preferences, Raison, Reaction, TypeReaction, composer_pile, nettoyer_preferences, nouvelle_reaction,
@@ -31,6 +32,7 @@ from ..domain.ports import (
     AuthProvider,
     CandidatureRepository,
     CompanyInfoSource,
+    ContentSource,
     CvParser,
     CvTextReader,
     DocumentWriter,
@@ -127,6 +129,9 @@ class ImportService:
         return offer
 
 
+LETTRE_MAX = 6000
+
+
 @dataclass
 class OnboardingService:
     """Inscription : on importe le CV de base."""
@@ -147,6 +152,19 @@ class OnboardingService:
             if not getattr(p, k) and getattr(parsed, k):
                 setattr(p, k, getattr(parsed, k))
         return self.profiles.save(p)
+
+    def set_lettre(self, owner_id: str, texte: str) -> Profile:
+        """Lettre type collée ou effacée (texte vide)."""
+        p = self.profiles.get(owner_id)
+        p.lettre_base = texte.strip()[:LETTRE_MAX]
+        return self.profiles.save(p)
+
+    def import_lettre(self, owner_id: str, filename: str, data: bytes) -> Profile:
+        """Lettre type importée en PDF ou DOCX : on garde seulement le texte."""
+        texte = self.reader.read(filename, data)
+        if not texte.strip():
+            raise UserFacingError("Impossible de lire le texte de cette lettre")
+        return self.set_lettre(owner_id, texte)
 
 
 
@@ -517,3 +535,61 @@ class AccountService:
         self.imported.delete_owner(owner)
         if est_compte(owner):
             self.auth.delete_user(owner.removeprefix(PREFIXE_COMPTE))
+
+
+@dataclass
+class GuideService:
+    """Accompagnement : blog, motivation, associations, aides, métiers, filières, orientation, parcours. Sans IA."""
+    content: ContentSource
+    tracking: TrackingService
+    swipe: SwipeService
+    profiles: ProfileService
+    today: Callable[[], date] = field(default=date.today)
+
+    def articles(self, categorie: str = "") -> list[guide.Article]:
+        return [a for a in self.content.articles() if not categorie or a.categorie == categorie]
+
+    def article(self, slug: str) -> guide.Article:
+        a = next((a for a in self.content.articles() if a.slug == slug), None)
+        if a is None:
+            raise NotFound(slug)
+        return a
+
+    def motivation(self, moment: str = "jour") -> guide.Motivation | None:
+        return guide.message_du_jour(self.content.motivations(), self.today(), moment)
+
+    def associations(self, besoin: str = "") -> list[guide.Association]:
+        return guide.associations_pour(self.content.associations(), besoin)
+
+    def aides(self) -> list[guide.Aide]:
+        return self.content.aides()
+
+    def metiers(self, profil: str = "") -> list[guide.Metier]:
+        return [m for m in self.content.metiers() if not profil or profil in m.profils]
+
+    def metier(self, slug: str) -> guide.Metier:
+        m = next((m for m in self.content.metiers() if m.slug == slug), None)
+        if m is None:
+            raise NotFound(slug)
+        return m
+
+    def filieres(self) -> list[guide.Filiere]:
+        return self.content.filieres()
+
+    def questions_orientation(self) -> list[guide.QuestionOrientation]:
+        return self.content.questions_orientation()
+
+    def orientation(self, reponses: dict[str, int]) -> guide.ResultatOrientation:
+        return guide.resultat_orientation(self.content.questions_orientation(), reponses, self.content.metiers())
+
+    def parcours(self, owner_id: str) -> list[guide.EtapeParcours]:
+        p = self.profiles.get(owner_id)
+        cands = self.tracking.list(owner_id)
+        s = self.tracking.stats(owner_id)
+        etat = guide.EtatParcours(
+            cv_importe=p.is_onboarded(), lettre_type=bool(p.lettre_base),
+            offres_gardees=len(cands) + len(self.swipe.favoris(owner_id)),
+            candidatures_envoyees=s.envoyees, relances_a_faire=s.relances_a_faire,
+            entretiens=s.par_statut.get(Statut.ENTRETIEN.value, 0) + s.par_statut.get(Statut.OFFRE.value, 0),
+        )
+        return guide.etapes_parcours(etat)

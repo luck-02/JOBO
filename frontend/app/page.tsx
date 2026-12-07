@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import LinkImport from "../components/LinkImport";
+import Motivation from "../components/Motivation";
 import SwipeDeck from "../components/SwipeDeck";
 import { api, CONTRAT_LABEL, type OfferSummary } from "../lib/api";
 
@@ -23,6 +24,7 @@ export default function Accueil() {
   if (mobile === null) return <p className="muted">Chargement…</p>;
   if (mobile) return (
     <>
+      <Motivation />
       <SwipeDeck />
       <details className="add-offer">
         <summary>+ Ajouter une offre trouvée ailleurs (lien)</summary>
@@ -57,6 +59,7 @@ function Liste() {
 
   return (
     <>
+      <Motivation />
       {!onboarded && (
         <Link href="/bienvenue" className="card onboarding-cta">
           <b>Crée ton profil en 3 minutes</b>

@@ -1,0 +1,20 @@
+[
+  {"id": "r1", "emoji": "🔧", "profil": "concret", "texte": "Réparer ou fabriquer quelque chose de mes mains"},
+  {"id": "r2", "emoji": "🏃", "profil": "concret", "texte": "Bouger et travailler dehors plutôt qu'assis toute la journée"},
+  {"id": "r3", "emoji": "🛠️", "profil": "concret", "texte": "Utiliser des outils ou des machines"},
+  {"id": "i1", "emoji": "🔍", "profil": "curieux", "texte": "Comprendre comment les choses fonctionnent"},
+  {"id": "i2", "emoji": "🧩", "profil": "curieux", "texte": "Résoudre des énigmes ou des problèmes compliqués"},
+  {"id": "i3", "emoji": "💻", "profil": "curieux", "texte": "Chercher des infos, analyser des chiffres ou du code"},
+  {"id": "a1", "emoji": "🎨", "profil": "creatif", "texte": "Dessiner, filmer, écrire ou faire de la musique"},
+  {"id": "a2", "emoji": "💡", "profil": "creatif", "texte": "Trouver des idées originales"},
+  {"id": "a3", "emoji": "📱", "profil": "creatif", "texte": "Créer des contenus pour les réseaux sociaux"},
+  {"id": "s1", "emoji": "🤝", "profil": "social", "texte": "Aider quelqu'un qui galère"},
+  {"id": "s2", "emoji": "🗣️", "profil": "social", "texte": "Expliquer quelque chose à quelqu'un"},
+  {"id": "s3", "emoji": "❤️", "profil": "social", "texte": "M'occuper d'enfants, de malades ou de personnes âgées"},
+  {"id": "e1", "emoji": "🚀", "profil": "leader", "texte": "Lancer un projet et embarquer les autres"},
+  {"id": "e2", "emoji": "💬", "profil": "leader", "texte": "Convaincre, négocier, vendre"},
+  {"id": "e3", "emoji": "🎯", "profil": "leader", "texte": "Prendre des décisions et des responsabilités"},
+  {"id": "c1", "emoji": "📋", "profil": "organise", "texte": "Faire des listes et planifier"},
+  {"id": "c2", "emoji": "📊", "profil": "organise", "texte": "Ranger, classer, vérifier que tout est juste"},
+  {"id": "c3", "emoji": "🗂️", "profil": "organise", "texte": "Suivre des règles et des procédures claires"}
+]

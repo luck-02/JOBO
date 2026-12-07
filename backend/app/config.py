@@ -38,3 +38,4 @@ class Settings(BaseSettings):
     client_ip_header: str = ""            # vide = IP de la connexion
     cors_origins: str = "http://localhost:3000"
     cv_accent_color: str = "#1d4ed8"
+    content_dir: str = ""                 # vide = contenus livrés avec l'appli (app/content)

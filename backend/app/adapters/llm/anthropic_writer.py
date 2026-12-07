@@ -37,7 +37,7 @@ class AnthropicWriter:
     def _context(profile: Profile, offer: Offer, instructions: str, extra: str = "",
                  answers: list[Answer] | None = None) -> str:
         p = asdict(profile)
-        for k in ("owner_id", "cv_base"):
+        for k in ("owner_id", "cv_base", "lettre_base"):
             p.pop(k, None)
         for i, e in enumerate(p["experiences"]):
             e["index"] = i
@@ -76,6 +76,10 @@ class AnthropicWriter:
         extra = ""
         if company:
             extra = "<fiche_entreprise>\n" + json.dumps(asdict(company), ensure_ascii=False) + "\n</fiche_entreprise>"
+        if profile.lettre_base.strip():
+            extra += ("\n<lettre_type>\nLettre type du candidat : reprends son ton et sa façon de se présenter. "
+                      "N'en reprends aucun fait (expérience, chiffre, date, outil) absent du profil.\n"
+                      + profile.lettre_base.strip()[:4000] + "\n</lettre_type>")
         data = self._call(prompts.LETTER_TOOL,
                           prompts.LETTER_TASK + "\n\n" + self._context(profile, offer, instructions, extra, answers))
         return LetterContent(objet=data.get("objet", f"Candidature au poste de {offer.intitule}"),

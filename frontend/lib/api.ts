@@ -23,7 +23,7 @@ export interface Profile {
   prenom: string; nom: string; email: string; telephone: string; ville: string; linkedin: string;
   recherche: string; disponibilite: string; experiences: Experience[]; formations: Formation[];
   competences: string[]; qualites: string[]; langues: string[]; interets: string[];
-  a_un_cv?: boolean; onboarded?: boolean;
+  a_un_cv?: boolean; onboarded?: boolean; lettre_base?: string;
 }
 export interface Question { id: string; question: string; exemple: string; options: string[]; multiple: boolean }
 export interface AtsCheck { label: string; points: number; max_points: number; detail: string }
@@ -212,6 +212,53 @@ export const api = {
     call<Generation>(`/api/offers/${encodeURIComponent(id)}/generate`, {
       method: "POST", body: JSON.stringify({ kinds, instructions, reponses }),
     }),
+};
+
+// ---------- Accompagnement (conseils, orientation, parcours) ----------
+export interface ArticleResume { slug: string; titre: string; categorie: string; resume: string; minutes: number }
+export interface Article extends ArticleResume { sections: { titre: string; points: string[] }[] }
+export interface Motivation { texte: string; moment: string }
+export interface Association {
+  nom: string; aide: string; public: string; contrats: string[]; url: string; mentorat: boolean; gratuit: boolean;
+}
+export interface Aide { nom: string; pour_qui: string; ce_que_ca_apporte: string; url: string }
+export interface Metier {
+  slug: string; titre: string; domaine: string; resume: string; missions: string[]; qualites: string[];
+  formations: string[]; profils: string[]; alternance: boolean;
+}
+export interface Filiere {
+  slug: string; nom: string; niveau: string; duree: string; resume: string; acces: string; alternance: boolean; lien: string;
+}
+export interface ProfilOrientation { code: string; label: string; description: string }
+export interface QuestionOrientation { id: string; texte: string; emoji: string }
+export interface ResultatOrientation {
+  scores: Record<string, number>; dominants: string[]; profils: ProfilOrientation[]; metiers: Metier[];
+}
+export interface EtapeParcours { id: string; titre: string; detail: string; lien: string; faite: boolean }
+
+export const CATEGORIE_LABEL: Record<string, string> = {
+  candidature: "Candidater", entretien: "Entretien", entreprise: "En entreprise", orientation: "Orientation", moral: "Moral",
+};
+
+export const guide = {
+  articles: (categorie = "") => call<ArticleResume[]>(`/api/guide/articles?${new URLSearchParams({ categorie })}`),
+  article: (slug: string) => call<Article>(`/api/guide/articles/${encodeURIComponent(slug)}`),
+  motivation: (moment = "jour") => call<Motivation>(`/api/guide/motivation?${new URLSearchParams({ moment })}`),
+  associations: (besoin = "") => call<Association[]>(`/api/guide/associations?${new URLSearchParams({ besoin })}`),
+  aides: () => call<Aide[]>("/api/guide/aides"),
+  metiers: (profil = "") => call<Metier[]>(`/api/guide/metiers?${new URLSearchParams({ profil })}`),
+  filieres: () => call<Filiere[]>("/api/guide/filieres"),
+  questions: () => call<{ questions: QuestionOrientation[]; profils: ProfilOrientation[] }>("/api/orientation/questions"),
+  resultat: (reponses: Record<string, number>) =>
+    call<ResultatOrientation>("/api/orientation/resultat", { method: "POST", body: JSON.stringify({ reponses }) }),
+  parcours: () => call<{ etapes: EtapeParcours[]; faites: number; total: number }>("/api/parcours"),
+  saveLettre: (texte: string) =>
+    call<{ lettre_base: string }>("/api/profile/lettre", { method: "PUT", body: JSON.stringify({ texte }) }),
+  uploadLettre: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return call<{ lettre_base: string }>("/api/onboarding/lettre", { method: "POST", body: fd });
+  },
 };
 
 export const CONTRAT_LABEL: Record<string, string> = {
