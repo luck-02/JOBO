@@ -1,0 +1,28 @@
+# Blueprint Render : l'API (Docker). Le front va sur Vercel (dossier frontend).
+# Render > New > Blueprint > ce repo. Les valeurs "sync: false" se saisissent dans le tableau de bord.
+services:
+  - type: web
+    name: api
+    runtime: docker
+    plan: free                 # s'endort après 15 min sans visite (réveil ~30 s)
+    region: frankfurt          # données dans l'UE
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: AUTH_PROVIDER, value: supabase }
+      - { key: STORAGE_PROVIDER, value: supabase }   # disque de Render effacé à chaque redémarrage
+      - { key: OFFERS_PROVIDER, value: france_travail }
+      - { key: WRITER_PROVIDER, value: anthropic }
+      - { key: COMPANY_PROVIDER, value: annuaire }
+      - { key: CLIENT_IP_HEADER, value: x-forwarded-for }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_ANON_KEY, sync: false }
+      - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: FRONTEND_URL, sync: false }          # ex. https://xxx.vercel.app
+      - { key: CORS_ORIGINS, sync: false }         # même valeur que FRONTEND_URL
+      - { key: FRANCE_TRAVAIL_CLIENT_ID, sync: false }
+      - { key: FRANCE_TRAVAIL_CLIENT_SECRET, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }

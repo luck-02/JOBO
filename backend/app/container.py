@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .application.services import (
-    CompanyService, GenerationService, ImportService, OfferService, OnboardingService, ProfileService,
+    AccountService, CompanyService, GenerationService, ImportService, OfferService, OnboardingService, ProfileService,
     SwipeService, TrackingService,
 )
 from .config import Settings
+from .domain.accounts import Palier
 
 
 @dataclass
@@ -22,6 +23,7 @@ class Container:
     tracking: TrackingService
     storage: object
     swipe: SwipeService
+    accounts: AccountService
 
 
 def build(settings: Settings) -> Container:
@@ -52,11 +54,12 @@ def build(settings: Settings) -> Container:
 
     from .adapters.cv.reader import PdfDocxCvReader
     from .adapters.db.sqlalchemy_repo import (
+        SqlDailyLimiter,
         SqlCandidatureRepository, SqlImportedOfferRepository, SqlPreferencesRepository, SqlProfileRepository,
         SqlReactionRepository,
     )
     from .adapters.web.fetcher import SafePageFetcher, WebOfferLinkReader
-    from .adapters.infra import InMemoryDailyLimiter, LocalFileStorage
+    from .adapters.infra import LocalFileStorage
     from .adapters.pdf.weasyprint_renderer import WeasyPrintRenderer
 
     if settings.database_url.startswith("sqlite:///./"):
@@ -69,14 +72,35 @@ def build(settings: Settings) -> Container:
     imports = ImportService(WebOfferLinkReader(SafePageFetcher(), ft), extractor, imported)
     onboarding = OnboardingService(profiles, PdfDocxCvReader(), cv_parser)
     companies = CompanyService(company_source)
-    storage = LocalFileStorage(settings.storage_dir)
+    if settings.storage_provider == "supabase":
+        from .adapters.storage_supabase import SupabaseFileStorage
+        storage = SupabaseFileStorage(settings.supabase_url, settings.supabase_service_role_key,
+                                      settings.supabase_bucket)
+    else:
+        storage = LocalFileStorage(settings.storage_dir)
     tracking = TrackingService(SqlCandidatureRepository(settings.database_url))
     generation = GenerationService(
         offers=offers, profiles=profiles, companies=companies, writer=writer,
         renderer=WeasyPrintRenderer(settings.cv_accent_color), storage=storage,
-        limiter=InMemoryDailyLimiter(), daily_limit=settings.daily_generation_limit,
+        limiter=SqlDailyLimiter(settings.database_url),
+        limits={Palier.INVITE: settings.guest_generation_limit, Palier.INSCRIT: settings.daily_generation_limit,
+                Palier.PREMIUM: settings.premium_generation_limit},
         max_iterations=settings.max_cv_iterations, tracking=tracking,
     )
-    swipe = SwipeService(offers, profiles, tracking, SqlReactionRepository(settings.database_url),
-                         SqlPreferencesRepository(settings.database_url))
-    return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe)
+    reactions = SqlReactionRepository(settings.database_url)
+    prefs = SqlPreferencesRepository(settings.database_url)
+    swipe = SwipeService(offers, profiles, tracking, reactions, prefs)
+    accounts = AccountService(_auth(settings), profiles.repo, prefs, reactions, tracking.repo, imported, storage)
+    return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe,
+                     accounts)
+
+
+def _auth(settings: Settings):
+    if settings.auth_provider == "supabase":
+        from .adapters.auth.supabase import SupabaseAuthProvider
+        return SupabaseAuthProvider(settings.supabase_url, settings.supabase_anon_key,
+                                    settings.supabase_service_role_key)
+    if settings.app_env == "production":
+        raise RuntimeError("AUTH_PROVIDER=demo interdit en production : n'importe qui pourrait se connecter")
+    from .adapters.auth.demo import DemoAuthProvider
+    return DemoAuthProvider()

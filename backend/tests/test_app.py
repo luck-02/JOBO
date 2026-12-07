@@ -7,7 +7,7 @@ import pytest
 tmp = tempfile.mkdtemp()
 os.environ.update({
     "OFFERS_PROVIDER": "demo", "WRITER_PROVIDER": "demo", "COMPANY_PROVIDER": "demo",
-    "DATABASE_URL": f"sqlite:///{tmp}/t.db", "STORAGE_DIR": f"{tmp}/files", "DAILY_GENERATION_LIMIT": "3",
+    "DATABASE_URL": os.environ.get("TEST_DATABASE_URL", f"sqlite:///{tmp}/t.db"), "STORAGE_DIR": f"{tmp}/files", "DAILY_GENERATION_LIMIT": "3", "GUEST_GENERATION_LIMIT": "3",
 })
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -36,6 +36,17 @@ PROFILE = {
 }
 
 client = TestClient(app)
+
+
+def login(email: str, guest: dict | None = None) -> dict:
+    """Connexion par lien magique (auth de démo) ; rattache l'invité s'il est donné."""
+    r = client.post("/api/auth/lien", json={"email": email})
+    assert r.status_code == 200, r.text
+    frag = r.json()["lien_demo"].split("#", 1)[1]
+    token = dict(kv.split("=", 1) for kv in frag.split("&"))["access_token"]
+    h = {"Authorization": f"Bearer {token}", **(guest or {})}
+    assert client.post("/api/auth/session", headers=h).status_code == 200
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_search_filters_contract():
@@ -224,7 +235,7 @@ def test_import_text_then_generate():
     d = client.get(f"/api/offers/{oid}", headers=H2).json()
     assert d["contrat"] == "alternance"
     from app.api.main import container
-    container.generation.limiter._counts.clear()  # quota consommé par les tests précédents
+    container.generation.limiter.reset()  # quota consommé par les tests précédents
     g = client.post(f"/api/offers/{oid}/generate", json={"kinds": ["cv"]}, headers=H2)
     assert g.status_code == 200 and g.json()["ats"]["score"] > 0
     assert client.post("/api/offers/import", json={"texte": "trop court"}, headers=H2).status_code == 422
@@ -306,7 +317,7 @@ def test_answers_reach_the_writer():
             return real.write_letter(*a, **k)
 
     container.generation.writer = Spy()
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     try:
         client.put("/api/profile", json=PROFILE, headers=H)
         body = {"kinds": ["cv"], "instructions": "Je vise les PME",
@@ -385,7 +396,7 @@ def test_correction_loop_keeps_best_and_stops_at_3():
 
     real = container.generation.writer
     container.generation.writer = Writer()
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     try:
         client.put("/api/profile", json=PROFILE, headers=H)
         out = client.post("/api/offers/demo-1/generate", json={"kinds": ["cv"]}, headers=H).json()
@@ -420,7 +431,7 @@ def test_tracking_rules_relance_and_stats():
 
 def test_generation_adds_offer_to_crm_once():
     from app.api.main import container
-    container.generation.limiter._counts.clear()
+    container.generation.limiter.reset()
     hdr = {"X-Client-Id": "crm-user-0001"}
     client.put("/api/profile", json=PROFILE, headers=hdr)
     r1 = client.post("/api/offers/demo-2/generate", json={"kinds": ["cv"]}, headers=hdr).json()
@@ -520,7 +531,9 @@ def test_swipe_api_flow():
     assert client.delete(f"/api/swipe/reactions/{first}", headers=h).status_code == 200
     assert first in [o["id"] for o in client.get("/api/swipe/pile", headers=h).json()]
 
-    # Avec un compte : postuler -> brouillon dans le suivi, favori avec rappel
+    # Connecté sans CV : 409 ; avec CV : postuler -> brouillon dans le suivi, favori avec rappel
+    h = login("swipe1@example.com", h)
+    assert client.post("/api/swipe/reactions", json={"offer_id": first, "type": "postuler"}, headers=h).status_code == 409
     client.put("/api/profile", json=PROFILE, headers=h)
     assert client.post("/api/swipe/reactions", json={"offer_id": first, "type": "postuler"}, headers=h).status_code == 200
     qs = client.get(f"/api/offers/{first}/questions", params={"n": 3}, headers=h).json()
@@ -545,7 +558,7 @@ def test_swipe_api_flow():
 
 
 def test_generation_turns_brouillon_into_a_envoyer():
-    h = {"X-Client-Id": "swipe-client-003"}
+    h = login("swipe3@example.com")
     client.put("/api/profile", json=PROFILE, headers=h)
     client.post("/api/swipe/reactions", json={"offer_id": "demo-2", "type": "postuler"}, headers=h)
     client.post("/api/swipe/reactions/demo-2/brouillon", json={"reponses": []}, headers=h)
@@ -553,3 +566,137 @@ def test_generation_turns_brouillon_into_a_envoyer():
     assert r.status_code == 200, r.text
     cands = client.get("/api/candidatures", headers=h).json()
     assert len(cands) == 1 and cands[0]["statut"] == "a_envoyer" and cands[0]["fichiers"]["cv"]
+
+
+# ---------------- Comptes ----------------
+
+def test_guest_data_follows_to_account_and_account_wins():
+    g = {"X-Client-Id": "guest-merge-0001"}
+    client.put("/api/profile", json=PROFILE, headers=g)
+    client.put("/api/preferences", json={"contrats": ["stage"], "departements": ["44"]}, headers=g)
+    client.post("/api/swipe/reactions", json={"offer_id": "demo-1", "type": "passer"}, headers=g)
+    client.post("/api/candidatures", json={"intitule": "Stage", "entreprise": "ACME"}, headers=g)
+
+    a = login("merge@example.com", g)
+    assert client.get("/api/profile", headers=a).json()["prenom"] == "Camille"
+    assert client.get("/api/preferences", headers=a).json()["contrats"] == ["stage"]
+    assert [r["offer_id"] for r in client.get("/api/swipe/passees", headers=a).json()] == ["demo-1"]
+    assert [c["entreprise"] for c in client.get("/api/candidatures", headers=a).json()] == ["ACME"]
+    # L'invité est vidé, et un autre appareil connecté au même compte voit tout
+    assert client.get("/api/swipe/passees", headers=g).json() == []
+    assert client.get("/api/profile", headers=login("merge@example.com")).json()["prenom"] == "Camille"
+
+    # Un 2e invité qui se connecte au même compte n'écrase pas le profil déjà importé
+    g2 = {"X-Client-Id": "guest-merge-0002"}
+    client.put("/api/profile", json={**PROFILE, "prenom": "Autre"}, headers=g2)
+    login("merge@example.com", g2)
+    assert client.get("/api/profile", headers=a).json()["prenom"] == "Camille"
+
+
+def test_auth_rejects_bad_token_email_and_forged_account_id():
+    assert client.get("/api/profile", headers={"Authorization": "Bearer faux"}).status_code == 401
+    assert client.post("/api/auth/lien", json={"email": "pas-un-email"}).status_code == 422
+    # Le « : » des ids de compte est refusé dans X-Client-Id : impossible d'usurper un compte
+    assert client.get("/api/profile", headers={"X-Client-Id": "u:demo-123456789"}).status_code == 400
+    me = client.get("/api/me", headers={"X-Client-Id": "guest-me-00001"}).json()
+    assert me == {"connecte": False, "email": "", "palier": "invite", "onboarded": False}
+    me = client.get("/api/me", headers=login("me@example.com")).json()
+    assert me["connecte"] and me["email"] == "me@example.com" and me["palier"] == "inscrit"
+
+
+def test_quota_depends_on_palier():
+    from app.application.services import GenerationService
+    from app.domain.accounts import Palier, sujet_quota
+    g = GenerationService(None, None, None, None, None, None, None,
+                          limits={Palier.INVITE: 1, Palier.INSCRIT: 5, Palier.PREMIUM: 20})
+    assert g.limit_for("guest-1234") == 1 and g.limit_for("u:abc") == 5
+    assert sujet_quota("guest-1234", "1.2.3.4") == "ip:1.2.3.4"
+    assert sujet_quota("u:abc", "1.2.3.4") == "u:abc"   # un inscrit garde son quota en changeant de réseau
+    q = client.get("/api/quota", headers=login("quota@example.com")).json()
+    assert q["palier"] == "inscrit" and q["limite"] == 3
+
+
+def test_supabase_adapter():
+    from app.adapters.auth.supabase import SupabaseAuthProvider
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append((req.method, req.url.path, req.headers.get("authorization")))
+        if req.url.path == "/auth/v1/otp":
+            assert req.url.params["redirect_to"] == "https://app/connexion/retour"
+            return httpx.Response(200, json={})
+        if req.url.path == "/auth/v1/user":
+            if req.headers["authorization"] == "Bearer bon":
+                return httpx.Response(200, json={"id": "uuid-1", "email": "a@b.fr"})
+            return httpx.Response(401, json={})
+        if req.url.path == "/auth/v1/token":
+            return httpx.Response(200, json={"access_token": "n", "refresh_token": "r2", "expires_in": 3600,
+                                             "user": {"id": "uuid-1", "email": "a@b.fr"}})
+        if req.url.path == "/auth/v1/admin/users/uuid-1":
+            assert req.headers["authorization"] == "Bearer service"
+            return httpx.Response(200, json={})
+        return httpx.Response(404)
+
+    sb = SupabaseAuthProvider("https://x.supabase.co", "anon", "service", transport=httpx.MockTransport(handler))
+    assert sb.send_magic_link("a@b.fr", "https://app/connexion/retour") is None
+    assert sb.user_from_token("bon").id == "uuid-1"
+    sb.user_from_token("bon")
+    assert sum(1 for m, p, _ in seen if p == "/auth/v1/user") == 1   # mis en cache
+    assert sb.user_from_token("mauvais") is None
+    assert sb.refresh("r1").refresh_token == "r2"
+    sb.delete_user("uuid-1")
+
+
+def test_rgpd_export_then_delete_everything():
+    a = login("rgpd@example.com")
+    client.put("/api/profile", json=PROFILE, headers=a)
+    client.post("/api/swipe/reactions", json={"offer_id": "demo-1", "type": "favori"}, headers=a)
+    gen = client.post("/api/offers/demo-1/generate", json={"kinds": ["cv"]}, headers=a).json()
+    url = gen["urls"]["cv"]
+    assert client.get(url).status_code == 200
+
+    data = client.get("/api/me/export", headers=a).json()
+    assert data["profil"]["prenom"] == "Camille" and data["swipes"][0]["offer_id"] == "demo-1"
+    assert data["candidatures"][0]["fichiers"]["cv"] == url
+
+    assert client.delete("/api/me", headers=a).status_code == 200
+    assert client.get(url).status_code == 404              # le PDF généré est effacé
+    after = client.get("/api/me/export", headers=a).json()
+    assert after == {"profil": None, "preferences": None, "swipes": [], "candidatures": [], "offres_importees": []}
+
+
+def test_sql_limiter_survives_restart_and_resets_daily():
+    from datetime import date, timedelta
+    from app.adapters.db.sqlalchemy_repo import SqlDailyLimiter
+    url = f"sqlite:///{tmp}/limiter.db"
+    day = [date(2026, 12, 1)]
+    a = SqlDailyLimiter(url, today=lambda: day[0])
+    assert [a.check_and_consume("u:x", 2) for _ in range(3)] == [True, True, False]
+    b = SqlDailyLimiter(url, today=lambda: day[0])          # « redémarrage » : nouvelle instance
+    assert b.remaining("u:x", 2) == 0 and not b.check_and_consume("u:x", 2)
+    assert b.remaining("ip:1.2.3.4", 2) == 2                 # sujets séparés
+    day[0] += timedelta(days=1)
+    assert b.check_and_consume("u:x", 2)                     # nouveau jour, nouveau quota
+
+
+def test_supabase_storage_adapter():
+    from app.adapters.storage_supabase import SupabaseFileStorage
+    store: dict[str, bytes] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.headers["authorization"] == "Bearer service"
+        key = req.url.path.removeprefix("/storage/v1/object/documents/")
+        if req.method == "POST":
+            store[key] = req.content
+            return httpx.Response(200, json={})
+        if req.method == "GET":
+            return httpx.Response(200, content=store[key]) if key in store else httpx.Response(400)
+        store.pop(key, None)
+        return httpx.Response(200, json={})
+
+    s = SupabaseFileStorage("https://x.supabase.co", "service", transport=httpx.MockTransport(handler))
+    s.put("abc123def456/CV_x.pdf", b"%PDF")
+    assert s.get("abc123def456/CV_x.pdf") == b"%PDF"
+    s.delete("abc123def456/CV_x.pdf")
+    assert s.get("abc123def456/CV_x.pdf") is None
+    assert s.get("../secret/x.pdf") is None

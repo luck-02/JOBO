@@ -29,6 +29,15 @@ class LocalFileStorage:
             return None
         return p.read_bytes() if p.is_file() else None
 
+    def delete(self, key: str) -> None:
+        try:
+            p = self._path(key)
+        except ValueError:
+            return
+        p.unlink(missing_ok=True)
+        if p.parent != self._root.resolve() and p.parent.is_dir() and not any(p.parent.iterdir()):
+            p.parent.rmdir()
+
 
 class InMemoryDailyLimiter:
     """Quota par jour et par sujet (IP pour un invité, id pour un inscrit)."""

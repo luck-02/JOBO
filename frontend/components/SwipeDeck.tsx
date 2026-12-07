@@ -19,7 +19,7 @@ type Fait = { offer: OfferSummary; type: TypeReaction };
 type Panneau =
   | null
   | { kind: "postuler"; offer: OfferSummary }
-  | { kind: "compte"; type: TypeReaction }
+  | { kind: "compte"; type: TypeReaction; cv: boolean }   // cv : connecté, il manque juste le CV
   | { kind: "criteres" };
 type Bandeau = null | { kind: "passer"; offer: OfferSummary; raison: Raison | null } | { kind: "favori" } | { kind: "info"; text: string };
 
@@ -67,7 +67,8 @@ export default function SwipeDeck() {
       else setBandeau({ kind: "favori" });
     } catch (e) {
       setPile((p) => [offer, ...(p ?? [])]);    // la carte revient
-      if (e instanceof ApiError && e.status === 401) setPanneau({ kind: "compte", type });
+      if (e instanceof ApiError && e.status === 401) setPanneau({ kind: "compte", type, cv: false });
+      else if (e instanceof ApiError && e.status === 409) setPanneau({ kind: "compte", type, cv: true });
       else setError((e as Error).message);
     } finally { occupe.current = false; }
   }
@@ -212,10 +213,15 @@ export default function SwipeDeck() {
             )}
             {panneau.kind === "compte" && (
               <>
-                <h2>Crée ton compte pour {panneau.type === "favori" ? "garder tes favoris" : "postuler"}</h2>
-                <p className="small muted">Tu peux swiper sans compte. Pour postuler ou garder une offre, importe ton CV :
-                  ensuite, un swipe suffit.</p>
-                <Link href="/bienvenue" className="btn primary block">Créer mon compte</Link>
+                <h2>{panneau.cv ? "Importe ton CV" : "Crée ton compte"} pour {panneau.type === "favori" ? "garder tes favoris" : "postuler"}</h2>
+                <p className="small muted">
+                  {panneau.cv
+                    ? "Ton CV de base sert à adapter chaque candidature. Ensuite, un swipe suffit."
+                    : "Tu peux swiper sans compte. Pour postuler ou garder une offre, connecte-toi avec ton e-mail : tes swipes sont gardés."}
+                </p>
+                <Link href={panneau.cv ? "/bienvenue" : "/connexion"} className="btn primary block">
+                  {panneau.cv ? "Importer mon CV" : "Créer mon compte"}
+                </Link>
                 <button className="btn ghost block" onClick={() => setPanneau(null)}>Plus tard</button>
               </>
             )}
