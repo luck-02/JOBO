@@ -1,0 +1,18 @@
+[
+  {"texte": "Une candidature aujourd'hui, c'est déjà une de plus qu'hier.", "moment": "jour"},
+  {"texte": "Personne ne trouve du premier coup. Ceux qui trouvent sont ceux qui continuent.", "moment": "jour"},
+  {"texte": "Ton parcours a de la valeur, même s'il ne ressemble pas à celui des autres.", "moment": "jour"},
+  {"texte": "Fixe-toi un petit objectif pour aujourd'hui : trois offres regardées, une envoyée.", "moment": "jour"},
+  {"texte": "Les recruteurs cherchent aussi des gens motivés, pas seulement des CV parfaits.", "moment": "jour"},
+  {"texte": "Demander de l'aide, c'est une compétence. Un mentor peut t'ouvrir des portes.", "moment": "jour"},
+  {"texte": "Chaque entretien, même raté, t'entraîne pour le suivant.", "moment": "jour"},
+  {"texte": "Tu n'as pas besoin de tout savoir sur ton avenir pour faire le prochain pas.", "moment": "jour"},
+  {"texte": "Un message de relance prend deux minutes et peut tout changer.", "moment": "jour"},
+  {"texte": "Ce que tu as appris au foot, au job d'été ou en aidant ta famille compte aussi.", "moment": "jour"},
+  {"texte": "Pause si besoin, mais ne lâche pas. Tu reprends demain.", "moment": "jour"},
+  {"texte": "Les petites entreprises recrutent aussi : pense aux candidatures spontanées.", "moment": "jour"},
+  {"texte": "Bien joué, c'est envoyé. Pense à relancer dans une semaine.", "moment": "candidature"},
+  {"texte": "Une de plus dans le Suivi. La régularité paie.", "moment": "candidature"},
+  {"texte": "Un refus, c'est une réponse, pas un verdict sur toi. Passe à la suivante.", "moment": "refus"},
+  {"texte": "Si tu as eu un entretien, demande ce qui a manqué : c'est de l'or pour la suite.", "moment": "refus"}
+]

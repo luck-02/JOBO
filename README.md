@@ -1,4 +1,4 @@
-# Candidature (POC)
+# TraverseLaRue (POC)
 
 Appli qui trouve les offres de stage et d'alternance et prépare un CV et une lettre sur mesure pour chacune.
 
@@ -31,7 +31,7 @@ Appli qui trouve les offres de stage et d'alternance et prépare un CV et une le
   relancée, entretien, offre, refus, abandon, avec historique. Relance proposée 7 jours après l'envoi puis
   après chaque relance, relances en retard mises en avant. Stats : total, envoyées, taux de réponse et
   d'entretien, candidatures de la semaine. Notes et contact par candidature.
-- Onglet **Tips** : emplacement prévu.
+- Onglet **Conseils** : parcours accompagné, message du jour, quiz d'orientation, fiches métiers, formations, conseils, associations et mentorat, aides jeunes.
 
 ## Lancer en local
 ```bash

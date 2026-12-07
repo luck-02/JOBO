@@ -1,0 +1,17 @@
+[
+  {"nom": "Contrat d'engagement jeune (CEJ)", "pour_qui": "16-25 ans (29 ans en situation de handicap) sans emploi ni formation",
+   "ce_que_ca_apporte": "Accompagnement intensif par la mission locale ou France Travail, et une allocation selon tes ressources.",
+   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32700"},
+  {"nom": "Mobili-Jeune (Action Logement)", "pour_qui": "Alternants de moins de 30 ans",
+   "ce_que_ca_apporte": "Une aide pour payer une partie de ton loyer pendant l'alternance, sous conditions.",
+   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33173"},
+  {"nom": "1 jeune 1 permis", "pour_qui": "Jeunes qui passent le permis",
+   "ce_que_ca_apporte": "Recense les aides au permis de conduire auxquelles tu peux avoir droit.",
+   "url": "https://www.info.gouv.fr/actualite/1jeune-1permis-le-service-pour-tout-savoir-sur-les-aides-au-permis-de-conduire"},
+  {"nom": "Aides à l'emploi des jeunes", "pour_qui": "Jeunes en recherche d'emploi ou d'alternance",
+   "ce_que_ca_apporte": "La liste officielle et à jour des aides de l'année.",
+   "url": "https://www.info.gouv.fr/actualite/quelles-sont-les-aides-a-l-emploi-pour-les-jeunes-en-2026"},
+  {"nom": "Service civique", "pour_qui": "16-25 ans (30 ans en situation de handicap)",
+   "ce_que_ca_apporte": "Une mission indemnisée de quelques mois pour gagner de l'expérience.",
+   "url": "https://www.service-civique.gouv.fr"}
+]

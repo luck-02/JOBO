@@ -700,3 +700,104 @@ def test_supabase_storage_adapter():
     s.delete("abc123def456/CV_x.pdf")
     assert s.get("abc123def456/CV_x.pdf") is None
     assert s.get("../secret/x.pdf") is None
+
+
+# ---------- Accompagnement ----------
+
+def test_guide_contenus_charges_et_valides():
+    from app.adapters.content.json_content import JsonContentSource
+    from app.domain.guide import Profil
+    src = JsonContentSource()
+    arts = src.articles()
+    assert len(arts) >= 10 and len({a.slug for a in arts}) == len(arts)
+    assert all(a.sections and all(s["points"] for s in a.sections) for a in arts)
+    metiers = src.metiers()
+    assert len({m.slug for m in metiers}) == len(metiers)
+    codes = {p.value for p in Profil}
+    assert all(set(m.profils) <= codes and m.profils for m in metiers)
+    qs = src.questions_orientation()
+    assert {q.profil for q in qs} == set(Profil)          # chaque profil a ses questions
+    assert all(a.url.startswith("https://") for a in src.associations())
+    assert all(a.url.startswith("https://") for a in src.aides())
+
+
+def test_guide_routes_publiques():
+    r = client.get("/api/guide/articles")
+    assert r.status_code == 200 and "sections" not in r.json()[0]
+    slug = r.json()[0]["slug"]
+    assert client.get(f"/api/guide/articles/{slug}").json()["sections"]
+    assert client.get("/api/guide/articles/inconnu").status_code == 404
+    assert all(a["categorie"] == "moral" for a in client.get("/api/guide/articles?categorie=moral").json())
+    assert client.get("/api/guide/motivation").json()["texte"]
+    assert client.get("/api/guide/motivation?moment=refus").json()["moment"] == "refus"
+    mentors = client.get("/api/guide/associations?besoin=mentorat").json()
+    assert mentors and all(a["mentorat"] for a in mentors)
+    stage = client.get("/api/guide/associations?besoin=stage").json()
+    assert stage and all("stage" in a["contrats"] for a in stage)
+    assert client.get("/api/guide/aides").json()
+    assert client.get("/api/guide/filieres").json()
+    m = client.get("/api/guide/metiers?profil=social").json()
+    assert m and all("social" in x["profils"] for x in m)
+    assert client.get(f"/api/guide/metiers/{m[0]['slug']}").status_code == 200
+
+
+def test_message_du_jour_stable_et_change():
+    from datetime import date
+    from app.domain.guide import Motivation, message_du_jour
+    msgs = [Motivation("a"), Motivation("b"), Motivation("c", "refus")]
+    d = date(2026, 12, 7)
+    assert message_du_jour(msgs, d) == message_du_jour(msgs, d)
+    assert message_du_jour(msgs, d).texte != message_du_jour(msgs, date(2026, 12, 8)).texte
+    assert message_du_jour(msgs, d, "refus").texte == "c"
+    assert message_du_jour(msgs, d, "inconnu").moment == "jour"
+    assert message_du_jour([], d) is None
+
+
+def test_orientation_scores_et_metiers():
+    qs = client.get("/api/orientation/questions").json()
+    assert len(qs["profils"]) == 6 and qs["questions"]
+    ids = [q["id"] for q in qs["questions"]]
+    social = {i: 2 for i in ids if i.startswith("s")}
+    leader = {i: 1 for i in ids if i.startswith("e")}
+    r = client.post("/api/orientation/resultat", json={"reponses": {**social, **leader, "inconnu": 2, "c1": 9}}).json()
+    assert r["scores"]["social"] == 100 and r["scores"]["leader"] == 50
+    assert r["scores"]["organise"] == 0                    # réponse hors bornes ignorée
+    assert r["dominants"] == ["social", "leader"]
+    assert r["metiers"] and "social" in r["metiers"][0]["profils"]
+    vide = client.post("/api/orientation/resultat", json={"reponses": {}}).json()
+    assert vide["dominants"] == [] and vide["metiers"] == []
+
+
+def test_parcours_suit_les_donnees():
+    h = {"X-Client-Id": "parcours-client-1"}
+    r = client.get("/api/parcours", headers=h).json()
+    assert r["faites"] == 0 and r["total"] == 7
+    client.put("/api/profile/lettre", json={"texte": "Madame, Monsieur, ..."}, headers=h)
+    client.post("/api/candidatures", json={"intitule": "Vendeur", "entreprise": "X", "statut": "envoyee"}, headers=h)
+    etapes = {e["id"]: e["faite"] for e in client.get("/api/parcours", headers=h).json()["etapes"]}
+    assert etapes["lettre"] and etapes["offres"] and etapes["orientation"]
+    assert not etapes["cv"] and not etapes["envoyer"]
+
+
+def test_lettre_type_gardee_par_put_profile_et_supprimable():
+    h = {"X-Client-Id": "lettre-client-123"}
+    assert client.put("/api/profile/lettre", json={"texte": "  Ma lettre type  "}, headers=h).json() == {
+        "lettre_base": "Ma lettre type"}
+    client.put("/api/profile", json={**PROFILE, "lettre_base": "piratée"}, headers=h)
+    assert client.get("/api/profile", headers=h).json()["lettre_base"] == "Ma lettre type"
+    client.put("/api/profile/lettre", json={"texte": ""}, headers=h)
+    assert client.get("/api/profile", headers=h).json()["lettre_base"] == ""
+    assert client.put("/api/profile/lettre", json={"texte": "x" * 7000}, headers=h).status_code == 422
+
+
+def test_lettre_type_envoyee_a_l_ia_seulement_pour_la_lettre():
+    from app.adapters.llm.anthropic_writer import AnthropicWriter
+    p = Profile(owner_id="x", prenom="A", lettre_base="Je suis passionné de vente.")
+    o = Offer(id="1", intitule="Vendeur", entreprise="E", lieu="", contrat=ContractType.CDI)
+    ctx = AnthropicWriter._context(p, o, "")
+    assert "passionné" not in ctx                          # absent du CV
+    w = AnthropicWriter.__new__(AnthropicWriter)
+    vu = {}
+    w._call = lambda tool, prompt: vu.setdefault("p", prompt) and {"objet": "o", "paragraphes": ["x"]}
+    w.write_letter(p, o, None)
+    assert "<lettre_type>" in vu["p"] and "passionné" in vu["p"]

@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from .accounts import Session, Utilisateur
+from .guide import Aide, Article, Association, Filiere, Metier, Motivation, QuestionOrientation
 from .questions import Answer
 from .swipe import Preferences, Reaction
 from .tracking import Candidature
@@ -174,3 +175,21 @@ class AuthProvider(Protocol):
     def refresh(self, refresh_token: str) -> "Session | None": ...
 
     def delete_user(self, user_id: str) -> None: ...
+
+
+class ContentSource(Protocol):
+    """Contenus éditoriaux de l'accompagnement (fichiers JSON aujourd'hui, un CMS demain)."""
+
+    def articles(self) -> "list[Article]": ...
+
+    def motivations(self) -> "list[Motivation]": ...
+
+    def associations(self) -> "list[Association]": ...
+
+    def aides(self) -> "list[Aide]": ...
+
+    def metiers(self) -> "list[Metier]": ...
+
+    def filieres(self) -> "list[Filiere]": ...
+
+    def questions_orientation(self) -> "list[QuestionOrientation]": ...

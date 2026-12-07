@@ -19,6 +19,7 @@ from ..container import build
 from ..domain import ats
 from ..domain.accounts import est_compte, palier_de, sujet_quota
 from ..domain.errors import UserFacingError
+from ..domain.guide import PROFIL_DESCRIPTION, PROFIL_LABEL, Profil
 from ..domain.questions import Answer
 from ..domain.swipe import Raison, TypeReaction
 from ..domain.tracking import Statut
@@ -27,7 +28,7 @@ from ..domain.models import ContractType, DocumentKind, OfferQuery, Profile
 settings = Settings()
 container = build(settings)
 
-app = FastAPI(title="Candidature API", version="0.1.0")
+app = FastAPI(title="TraverseLaRue API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -107,6 +108,27 @@ async def upload_cv(file: UploadFile = File(...), owner: str = Depends(current_o
             "nom": p.nom_complet, "onboarded": p.is_onboarded()}
 
 
+class LettreIn(BaseModel):
+    texte: str = Field(default="", max_length=6000)
+
+
+@app.put("/api/profile/lettre")
+def put_lettre(body: LettreIn, owner: str = Depends(current_owner)):
+    """Lettre de motivation type collée (texte vide = supprimée)."""
+    p = container.onboarding.set_lettre(owner, body.texte)
+    return {"lettre_base": p.lettre_base}
+
+
+@app.post("/api/onboarding/lettre")
+async def upload_lettre(file: UploadFile = File(...), owner: str = Depends(current_owner)):
+    data = await file.read(5_000_001)
+    try:
+        p = container.onboarding.import_lettre(owner, file.filename or "", data)
+    except UserFacingError as e:
+        raise HTTPException(422, str(e))
+    return {"lettre_base": p.lettre_base}
+
+
 @app.get("/api/offers/{offer_id}")
 def get_offer(offer_id: str, owner: str = Depends(current_owner)):
     try:
@@ -151,6 +173,7 @@ async def put_profile(request: Request, owner: str = Depends(current_owner)):
     for k in ("a_un_cv", "onboarded"):
         body.pop(k, None)
     body["cv_base"] = existing.cv_base          # jamais modifiable par ce point d'entrée
+    body["lettre_base"] = existing.lettre_base  # modifiable seulement par /api/profile/lettre
     try:
         _profile_adapter.validate_python(body)
         profile = profile_from_dict(body)
@@ -488,3 +511,81 @@ def me_export(owner: str = Depends(current_owner)):
 def me_delete(owner: str = Depends(current_owner)):
     container.accounts.delete_everything(owner)
     return {"ok": True}
+
+
+# ---------- Accompagnement (contenus sans IA, accessibles aux invités) ----------
+
+@app.get("/api/guide/articles")
+def guide_articles(categorie: str = ""):
+    return [{k: v for k, v in asdict(a).items() if k != "sections"} for a in container.guide.articles(categorie)]
+
+
+@app.get("/api/guide/articles/{slug}")
+def guide_article(slug: str):
+    try:
+        return asdict(container.guide.article(slug))
+    except NotFound:
+        raise HTTPException(404, "Article introuvable")
+
+
+@app.get("/api/guide/motivation")
+def guide_motivation(moment: str = "jour"):
+    m = container.guide.motivation(moment)
+    return asdict(m) if m else {"texte": "", "moment": moment}
+
+
+@app.get("/api/guide/associations")
+def guide_associations(besoin: str = ""):
+    return [asdict(a) for a in container.guide.associations(besoin)]
+
+
+@app.get("/api/guide/aides")
+def guide_aides():
+    return [asdict(a) for a in container.guide.aides()]
+
+
+@app.get("/api/guide/metiers")
+def guide_metiers(profil: str = ""):
+    return [asdict(m) for m in container.guide.metiers(profil)]
+
+
+@app.get("/api/guide/metiers/{slug}")
+def guide_metier(slug: str):
+    try:
+        return asdict(container.guide.metier(slug))
+    except NotFound:
+        raise HTTPException(404, "Métier introuvable")
+
+
+@app.get("/api/guide/filieres")
+def guide_filieres():
+    return [asdict(f) for f in container.guide.filieres()]
+
+
+def _profils_out() -> list[dict]:
+    return [{"code": p.value, "label": PROFIL_LABEL[p], "description": PROFIL_DESCRIPTION[p]} for p in Profil]
+
+
+@app.get("/api/orientation/questions")
+def orientation_questions():
+    qs = [{"id": q.id, "texte": q.texte, "emoji": q.emoji} for q in container.guide.questions_orientation()]
+    return {"questions": qs, "profils": _profils_out()}
+
+
+class OrientationIn(BaseModel):
+    reponses: dict[str, int] = Field(default_factory=dict, max_length=60)
+
+
+@app.post("/api/orientation/resultat")
+def orientation_resultat(body: OrientationIn):
+    """Calcul à la volée, rien n'est enregistré (données minimales)."""
+    r = container.guide.orientation(body.reponses)
+    return {"scores": r.scores, "dominants": r.dominants, "profils": _profils_out(),
+            "metiers": [asdict(m) for m in r.metiers]}
+
+
+@app.get("/api/parcours")
+def parcours(owner: str = Depends(current_owner)):
+    etapes = container.guide.parcours(owner)
+    faites = sum(1 for e in etapes if e.faite)
+    return {"etapes": [asdict(e) for e in etapes], "faites": faites, "total": len(etapes)}

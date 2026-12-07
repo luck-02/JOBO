@@ -5,11 +5,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .application.services import (
-    AccountService, CompanyService, GenerationService, ImportService, OfferService, OnboardingService, ProfileService,
+    AccountService, CompanyService, GenerationService, GuideService, ImportService, OfferService, OnboardingService, ProfileService,
     SwipeService, TrackingService,
 )
 from .config import Settings
 from .domain.accounts import Palier
+
+DEFAULT_CONTENT_DIR = Path(__file__).resolve().parent / "content"
 
 
 @dataclass
@@ -24,6 +26,7 @@ class Container:
     storage: object
     swipe: SwipeService
     accounts: AccountService
+    guide: GuideService
 
 
 def build(settings: Settings) -> Container:
@@ -91,8 +94,10 @@ def build(settings: Settings) -> Container:
     prefs = SqlPreferencesRepository(settings.database_url)
     swipe = SwipeService(offers, profiles, tracking, reactions, prefs)
     accounts = AccountService(_auth(settings), profiles.repo, prefs, reactions, tracking.repo, imported, storage)
+    from .adapters.content.json_content import JsonContentSource
+    guide = GuideService(JsonContentSource(settings.content_dir or DEFAULT_CONTENT_DIR), tracking, swipe, profiles)
     return Container(offers, profiles, companies, generation, imports, onboarding, tracking, storage, swipe,
-                     accounts)
+                     accounts, guide)
 
 
 def _auth(settings: Settings):
