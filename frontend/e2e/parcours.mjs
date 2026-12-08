@@ -34,7 +34,7 @@ try {
   await page.getByRole("button", { name: "+ Ajouter une formation" }).click();
   await page.getByPlaceholder("Diplôme", { exact: true }).fill("Bachelor Commerce");
   await page.getByPlaceholder("École", { exact: true }).fill("École Exemple");
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).last().click();
   await page.getByText("Profil enregistré ✔").waitFor();
 
   step("Le swipe fait en invité est gardé sur le compte");

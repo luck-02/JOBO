@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import CompteCard from "../../components/CompteCard";
 import LettreCard from "../../components/LettreCard";
 import { api, type Experience, type Formation, type Profile } from "../../lib/api";
@@ -16,7 +17,12 @@ export default function ProfilPage() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => { api.profile().then(setP).catch((e) => setMsg(e.message)); }, []);
-  if (!p) return <p className="muted">{msg || "Chargement…"}</p>;
+  if (!p) return (
+    <>
+      <p className="muted">{msg || "Chargement…"}</p>
+      <Link href="/reglages" className="btn">Apparence et accessibilité</Link>
+    </>
+  );
 
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP({ ...p, [k]: v });
   const setExp = (i: number, patch: Partial<Experience>) =>
@@ -33,6 +39,10 @@ export default function ProfilPage() {
   return (
     <form onSubmit={save}>
       <CompteCard />
+      <Link href="/reglages" className="card reglages-cta">
+        <b>Apparence et accessibilité</b>
+        <span className="small muted">Thème sombre, couleur, taille du texte, contraste, animations</span>
+      </Link>
       <a href="/bienvenue" className="card onboarding-cta">
         <b>{p.a_un_cv ? "CV de base importé ✔" : "Importer mon CV de base"}</b>
         <span className="small">Importer un nouveau CV de base</span>
