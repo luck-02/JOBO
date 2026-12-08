@@ -2,8 +2,7 @@ import Link from "next/link";
 
 export const metadata = { title: "Engagement – TraverseLaRue" };
 
-// Rubrique « Engagement » de Pour moi : bénévolat, mentorat, associations. Les fiches (AFEV, etc.) arrivent avec
-// le contenu des associations ; en attendant, la page renvoie vers l'annuaire.
+// Rubrique « Engagement » de Pour moi : renvoie vers l'annuaire filtré « S'engager » et l'article du blog.
 export default function Engagement() {
   return (
     <>
@@ -11,11 +10,18 @@ export default function Engagement() {
       <h1>Engagement</h1>
       <p className="muted">S&apos;engager dans une association, devenir mentor ou bénévole : ça aide les autres, et ça se raconte
         très bien dans un CV ou en entretien.</p>
-      <Link href="/conseils/associations" className="card tile">
-        <span className="tile-icon" aria-hidden>🤝</span>
-        <b>Associations et mentorat</b>
-        <span className="small muted">Trouve une structure près de chez toi.</span>
-      </Link>
+      <div className="tiles">
+        <Link href="/conseils/associations?besoin=engagement" className="card tile">
+          <span className="tile-icon" aria-hidden>🙌</span>
+          <b>Où s&apos;engager</b>
+          <span className="small muted">Associations, mentorat, service civique.</span>
+        </Link>
+        <Link href="/conseils/articles/s-engager" className="card tile">
+          <span className="tile-icon" aria-hidden>📝</span>
+          <b>Pourquoi s&apos;engager</b>
+          <span className="small muted">Ce que ça t&apos;apporte, et comment le valoriser.</span>
+        </Link>
+      </div>
     </>
   );
 }
