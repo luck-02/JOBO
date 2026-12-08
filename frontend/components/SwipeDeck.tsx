@@ -6,6 +6,7 @@ import {
   api, ApiError, API_URL, CONTRAT_LABEL, RAISON_LABEL,
   type Contrat, type Generation, type OfferSummary, type Preferences, type Question, type Raison, type TypeReaction,
 } from "../lib/api";
+import Icon from "./Icon";
 import QuestionBox, { toText, VIDE, type Choice } from "./QuestionBox";
 
 // Swipe d'offres (mobile) : droite = postuler, gauche = pas pour moi, haut = favori, tap = détail.
@@ -143,8 +144,8 @@ export default function SwipeDeck() {
   return (
     <div className="swipe">
       <div className="swipe-top">
-        <button className="chip" onClick={() => setPanneau({ kind: "criteres" })}>⚙ Mes critères</button>
-        <Link className="chip" href="/offres-passees">Offres passées</Link>
+        <button className="chip" onClick={() => setPanneau({ kind: "criteres" })}><Icon name="reglages" size={16} />Mes critères</button>
+        <Link className="chip" href="/offres-passees"><Icon name="corbeille" size={16} />Offres passées</Link>
       </div>
 
       {error && <p className="error small" onClick={() => setError("")}>{error}</p>}
@@ -168,16 +169,15 @@ export default function SwipeDeck() {
 
       <div className="swipe-actions" role="group" aria-label="Actions sur l'offre">
         <button className="round small-r" onClick={annuler} disabled={!faits.length} aria-label="Annuler le dernier swipe"
-                title="Annuler (Retour arrière)">↶</button>
+                title="Annuler (Retour arrière)"><Icon name="annuler" size={20} /></button>
         <button className="round no" onClick={() => agir("passer")} disabled={!carte} aria-label="Pas pour moi"
-                title="Pas pour moi (←)">✕</button>
+                title="Pas pour moi (←)"><Icon name="passer" size={26} stroke={2.6} /></button>
         <button className="round fav" onClick={() => agir("favori")} disabled={!carte} aria-label="Mettre en favori"
-                title="Favori (↑)">★</button>
+                title="Favori (↑)"><Icon name="favori" size={22} stroke={2.4} /></button>
         <button className="round yes" onClick={() => agir("postuler")} disabled={!carte} aria-label="Postuler"
-                title="Postuler (→)">✓</button>
+                title="Postuler (→)"><Icon name="postuler" size={22} stroke={2.6} /><span>Je postule</span></button>
       </div>
-      <p className="small muted center">Glisse à droite pour postuler, à gauche si ce n&apos;est pas pour toi, vers le haut pour
-        garder en favori. Touche la carte pour tout lire.</p>
+      <p className="small muted center swipe-help">Au clavier : ← ↑ → pour choisir, Retour arrière pour annuler.</p>
 
       {bandeau && (
         <div className="toast" role="status">
@@ -195,7 +195,7 @@ export default function SwipeDeck() {
             </>
           )}
           {bandeau.kind === "favori" && (
-            <div className="toast-row"><span>★ Ajoutée à tes favoris (Suivi). Rappel dans 7 jours.</span>
+            <div className="toast-row"><span>Ajoutée à tes favoris (Suivi). Rappel dans 7 jours.</span>
               <button className="btn ghost small" onClick={() => setBandeau(null)} aria-label="Fermer">✕</button></div>
           )}
           {bandeau.kind === "info" && (
@@ -235,6 +235,11 @@ export default function SwipeDeck() {
   );
 }
 
+function initiales(nom: string): string {
+  const mots = nom.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
+  return (mots.slice(0, 2).map((m) => m[0]).join("") || "?").toUpperCase();
+}
+
 function Carte({ o, intention, className = "", ...rest }: {
   o: OfferSummary; intention?: TypeReaction | null; className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) {
@@ -245,14 +250,20 @@ function Carte({ o, intention, className = "", ...rest }: {
           {intention === "postuler" ? "Postuler" : intention === "passer" ? "Pas pour moi" : "Favori"}
         </span>
       )}
-      <span className="pill">{CONTRAT_LABEL[o.contrat] ?? o.contrat}</span>
+      <div className="swipe-card-top">
+        <span className="avatar" aria-hidden="true">{initiales(o.entreprise)}</span>
+        <span className="pill">{CONTRAT_LABEL[o.contrat] ?? o.contrat}</span>
+      </div>
       <div className="swipe-title">{o.intitule}</div>
       <div className="swipe-ent">{o.entreprise}</div>
       <div className="meta">
-        <span>📍 {o.lieu}</span>
+        <span className="meta-lieu"><Icon name="lieu" size={16} />{o.lieu}</span>
         {o.date_publication && <span>Publiée le {new Date(o.date_publication).toLocaleDateString("fr-FR")}</span>}
       </div>
-      <div className="swipe-hint small muted">Touche pour voir le détail</div>
+      <div className="swipe-hint small" aria-hidden="true">
+        <span>← Pas pour moi</span><span>↑ Favori</span><span>Je postule →</span>
+      </div>
+      <div className="small muted">Touche la carte pour tout lire</div>
     </div>
   );
 }
