@@ -1,8 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DEFAUT, enregistrer, lire, type Apparence as A } from "../lib/apparence";
+import { AMBIANCES_LIBRES, DEFAUT, enregistrer, lire, type Apparence as A } from "../lib/apparence";
 
 type Choix<K extends keyof A> = { valeur: A[K]; label: string; aide?: string };
+
+const AMBIANCES: { valeur: A["ambiance"]; label: string; texte: string; couleur: A["couleur"]; fond: string; accent: string }[] = [
+  { valeur: "pop", label: "Pop", texte: "Violet, jaune, gros contours", couleur: "violet", fond: "#F1EDFF", accent: "#5B2EE0" },
+  { valeur: "neon", label: "Néon", texte: "Noir et vert fluo, esprit street", couleur: "violet", fond: "#0E0E11", accent: "#C6FF3D" },
+  { valeur: "calme", label: "Calme", texte: "Clair, doux, rassurant", couleur: "vert", fond: "#F6F8F7", accent: "#0A7552" },
+  { valeur: "soleil", label: "Soleil", texte: "Orange et rose, chaleureux", couleur: "orange", fond: "#FFF1E6", accent: "#C8341B" },
+  { valeur: "nuit", label: "Nuit", texte: "Bleu nuit et cyan, pour le soir", couleur: "bleu", fond: "#0A1630", accent: "#38D6FF" },
+  { valeur: "carnet", label: "Carnet", texte: "Papier, stylo bleu, surligneur", couleur: "bleu", fond: "#FBF7EE", accent: "#2445A8" },
+  { valeur: "bonbon", label: "Bonbon", texte: "Pastels et formes rondes", couleur: "rose", fond: "#FFF0F7", accent: "#B5179E" },
+];
 
 const COULEURS: { valeur: A["couleur"]; label: string; hex: string }[] = [
   { valeur: "violet", label: "Violet", hex: "#5B2EE0" },
@@ -49,7 +59,30 @@ export default function Apparence() {
   return (
     <div className="apparence">
       <section className="card">
+        <h2>Ambiance</h2>
+        <fieldset className="reglage">
+          <legend className="sr-only">Ambiance</legend>
+          <div className="ambiances">
+            {AMBIANCES.map((m) => (
+              <label key={m.valeur} className={`ambiance ${a.ambiance === m.valeur ? "on" : ""}`}>
+                <input type="radio" name="ambiance" checked={a.ambiance === m.valeur}
+                       onChange={() => { const n = { ...a, ambiance: m.valeur, couleur: m.couleur }; setA(n); enregistrer(n); }} />
+                <span className="ambiance-apercu" style={{ background: m.fond }} aria-hidden="true">
+                  <span style={{ background: m.accent }} />
+                </span>
+                <b>{m.label}</b>
+                <span className="small">{m.texte}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      <section className="card">
         <h2>Couleurs</h2>
+        {!AMBIANCES_LIBRES.includes(a.ambiance) ? (
+          <p className="small muted">Cette ambiance a ses propres couleurs. Choisis Pop ou Calme pour régler le thème et la couleur.</p>
+        ) : (<>
         <Groupe cle="theme" titre="Thème" a={a} set={set} choix={[
           { valeur: "auto", label: "Comme mon téléphone" }, { valeur: "clair", label: "Clair" }, { valeur: "sombre", label: "Sombre" },
         ]} />
@@ -65,9 +98,12 @@ export default function Apparence() {
             ))}
           </div>
         </fieldset>
-        <Groupe cle="style" titre="Style" aide="Pop : contours épais et ombres. Sobre : plus calme." a={a} set={set} choix={[
-          { valeur: "pop", label: "Pop" }, { valeur: "sobre", label: "Sobre" },
-        ]} />
+        {a.ambiance === "pop" && (
+          <Groupe cle="style" titre="Style" aide="Marqué : contours épais et ombres. Doux : plus calme." a={a} set={set} choix={[
+            { valeur: "pop", label: "Marqué" }, { valeur: "sobre", label: "Doux" },
+          ]} />
+        )}
+        </>)}
       </section>
 
       <section className="card">
