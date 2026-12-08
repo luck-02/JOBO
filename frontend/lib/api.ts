@@ -220,6 +220,7 @@ export interface Article extends ArticleResume { sections: { titre: string; poin
 export interface Motivation { texte: string; moment: string }
 export interface Association {
   nom: string; aide: string; public: string; contrats: string[]; url: string; mentorat: boolean; gratuit: boolean;
+  ville: string; adresse: string;
 }
 export interface Aide { nom: string; pour_qui: string; ce_que_ca_apporte: string; url: string }
 export interface Metier {
@@ -237,14 +238,16 @@ export interface ResultatOrientation {
 export interface EtapeParcours { id: string; titre: string; detail: string; lien: string; faite: boolean }
 
 export const CATEGORIE_LABEL: Record<string, string> = {
-  candidature: "Candidater", entretien: "Entretien", entreprise: "En entreprise", orientation: "Orientation", moral: "Moral",
+  candidature: "Candidater", entretien: "Entretien", entreprise: "En entreprise", orientation: "Orientation", moral: "Moral", engagement: "Engagement",
 };
 
 export const guide = {
   articles: (categorie = "") => call<ArticleResume[]>(`/api/guide/articles?${new URLSearchParams({ categorie })}`),
   article: (slug: string) => call<Article>(`/api/guide/articles/${encodeURIComponent(slug)}`),
   motivation: (moment = "jour") => call<Motivation>(`/api/guide/motivation?${new URLSearchParams({ moment })}`),
-  associations: (besoin = "") => call<Association[]>(`/api/guide/associations?${new URLSearchParams({ besoin })}`),
+  associations: (besoin = "", ville = "") =>
+    call<Association[]>(`/api/guide/associations?${new URLSearchParams({ besoin, ville })}`),
+  villes: () => call<string[]>("/api/guide/villes"),
   aides: () => call<Aide[]>("/api/guide/aides"),
   metiers: (profil = "") => call<Metier[]>(`/api/guide/metiers?${new URLSearchParams({ profil })}`),
   filieres: () => call<Filiere[]>("/api/guide/filieres"),

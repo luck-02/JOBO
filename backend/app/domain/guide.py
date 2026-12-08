@@ -17,7 +17,7 @@ class Article:
     """Article du blog de conseils."""
     slug: str
     titre: str
-    categorie: str          # "candidature", "entretien", "entreprise", "orientation", "moral"
+    categorie: str          # "candidature", "entretien", "entreprise", "orientation", "moral", "engagement"
     resume: str
     sections: list[dict] = field(default_factory=list)   # [{"titre": ..., "points": [...]}]
     minutes: int = 3
@@ -35,10 +35,12 @@ class Association:
     nom: str
     aide: str               # ce qu'elle fait, en une phrase
     public: str             # pour qui
-    contrats: list[str]     # "stage", "alternance", "cdi", "cdd", "orientation", "mentorat"
+    contrats: list[str]     # "stage", "alternance", "cdi", "cdd", "orientation", "mentorat", "engagement"
     url: str
     mentorat: bool = False
     gratuit: bool = True
+    ville: str = ""         # vide = partout en France ; sinon la ville où elle accueille (ex. "Nantes")
+    adresse: str = ""
 
 
 @dataclass
@@ -158,13 +160,28 @@ def message_du_jour(messages: list[Motivation], jour: date, moment: str = "jour"
 
 # ---------- Associations ----------
 
-def associations_pour(assos: list[Association], besoin: str = "") -> list[Association]:
-    """Filtre par besoin (stage, alternance, cdi, cdd, orientation, mentorat). Vide = toutes."""
-    if not besoin:
-        return list(assos)
+def _cle_ville(v: str) -> str:
+    return v.strip().casefold()
+
+
+def associations_pour(assos: list[Association], besoin: str = "", ville: str = "") -> list[Association]:
+    """Filtre par besoin (stage, alternance, cdi, cdd, orientation, mentorat, engagement) et par ville.
+
+    Avec une ville : les structures de cette ville d'abord, puis les nationales (accessibles partout).
+    Sans ville : seulement les nationales, pour ne pas noyer la liste sous les structures locales.
+    """
     if besoin == "mentorat":
-        return [a for a in assos if a.mentorat]
-    return [a for a in assos if besoin in a.contrats]
+        assos = [a for a in assos if a.mentorat]
+    elif besoin:
+        assos = [a for a in assos if besoin in a.contrats]
+    v = _cle_ville(ville)
+    locales = [a for a in assos if v and _cle_ville(a.ville) == v]
+    return locales + [a for a in assos if not a.ville]
+
+
+def villes(assos: list[Association]) -> list[str]:
+    """Villes qui ont des structures locales, par ordre alphabétique."""
+    return sorted({a.ville for a in assos if a.ville}, key=_cle_ville)
 
 
 # ---------- Parcours accompagné ----------

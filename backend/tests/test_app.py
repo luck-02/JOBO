@@ -801,3 +801,27 @@ def test_lettre_type_envoyee_a_l_ia_seulement_pour_la_lettre():
     w._call = lambda tool, prompt: vu.setdefault("p", prompt) and {"objet": "o", "paragraphes": ["x"]}
     w.write_letter(p, o, None)
     assert "<lettre_type>" in vu["p"] and "passionné" in vu["p"]
+
+
+def test_associations_par_ville():
+    assert "Nantes" in client.get("/api/guide/villes").json()
+    nationales = client.get("/api/guide/associations").json()
+    assert nationales and all(a["ville"] == "" for a in nationales)
+    nantes = client.get("/api/guide/associations", params={"ville": "nantes"}).json()
+    noms = [a["nom"] for a in nantes]
+    assert "Le Triptic" in noms and "AFEV" in noms
+    premieres = [a["ville"] for a in nantes]
+    assert premieres == sorted(premieres, key=lambda v: v == "")      # locales d'abord, puis nationales
+    mentors = client.get("/api/guide/associations", params={"ville": "Nantes", "besoin": "mentorat"}).json()
+    assert mentors and all(a["mentorat"] for a in mentors)
+    assert client.get("/api/guide/associations", params={"ville": "Lille"}).json() == nationales
+
+
+def test_engagement_et_articles_candidature():
+    eng = client.get("/api/guide/associations", params={"besoin": "engagement", "ville": "Nantes"}).json()
+    noms = [a["nom"] for a in eng]
+    assert "AFEV" in noms and "AFEV Nantes" in noms and "Service civique" in noms
+    assert all(not a["mentorat"] for a in eng if a["nom"].startswith("AFEV"))
+    slugs = [a["slug"] for a in client.get("/api/guide/articles", params={"categorie": "candidature"}).json()]
+    assert {"alternance-linkedin", "ou-chercher-alternance", "candidater-pas-a-pas"} <= set(slugs)
+    assert client.get("/api/guide/articles", params={"categorie": "engagement"}).json()

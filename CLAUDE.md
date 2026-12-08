@@ -32,7 +32,7 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
   Quotas par palier (invité 1, inscrit 5 générations/jour), comptés par compte pour un inscrit, par IP sinon.
 
 - Accompagnement (onglet Conseils) : règles dans `domain/guide.py` (quiz d'orientation à 6 profils, message du jour,
-  filtre des associations, étapes du parcours calculées depuis les données), `GuideService`, routes `/api/guide/*`,
+  filtre des associations par besoin et par ville (champ `ville` vide = national), étapes du parcours calculées depuis les données), `GuideService`, routes `/api/guide/*`,
   `/api/orientation/*`, `/api/parcours`. Les contenus (articles, associations, aides, métiers, filières, quiz)
   sont dans `backend/app/content/*.json` (port `ContentSource`) : on les modifie sans toucher au code.
 - Lettre type (`Profile.lettre_base`, `/api/profile/lettre`) : modèle de ton pour la lettre, jamais source de faits.
