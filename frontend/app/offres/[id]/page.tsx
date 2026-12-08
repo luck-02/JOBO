@@ -5,7 +5,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import {
   api, API_URL, CONTRAT_LABEL, type Analysis, type Company, type Generation, type Keyword, type Offer, type Question,
 } from "../../../lib/api";
-import QuestionBox, { toText, VIDE, type Choice } from "../../../components/QuestionBox";
+import { toText, type Choice } from "../../../components/QuestionBox";
+import QuizCV from "../../../components/QuizCV";
 
 const ACTIONS: { label: string; kinds: string[] }[] = [
   { label: "Créer mon CV", kinds: ["cv"] },
@@ -38,11 +39,11 @@ function OffreDetail() {
   const depuisLien = useSearchParams().get("depuis") === "lien";
   const questionsRef = useRef<HTMLElement>(null);
   const resultRef = useRef<HTMLElement>(null);
+  const genRef = useRef<HTMLElement>(null);
 
   const [offer, setOffer] = useState<Offer | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [choix, setChoix] = useState<Record<string, Choice>>({});
-  const [etape, setEtape] = useState(0);
   const [libre, setLibre] = useState("");
   const [company, setCompany] = useState<Company | null>(null);
   const [busy, setBusy] = useState(false);
@@ -106,7 +107,6 @@ function OffreDetail() {
 
   if (!offer) return error ? <p className="error">{error}</p> : <p className="muted">Chargement…</p>;
   const answered = questions.filter((q) => toText(choix[q.id])).length;
-  const q = questions[etape];
   const a = analyse ?? offer.analyse;
   // Profil connu : l'adéquation a du sens tout de suite. Sinon elle vient après les questions.
   const carteAdequation = (
@@ -129,33 +129,11 @@ function OffreDetail() {
       {offer.profil_connu && carteAdequation}
 
       <section className="card" ref={questionsRef}>
-        <h2>{questions.length} questions pour adapter ton CV</h2>
-        <p className="small muted">
-          Clique sur une réponse ou écris la tienne dans « Autre ». Tu peux en passer.
-          {questions.length > 0 && ` ${answered}/${questions.length} répondues.`}
-        </p>
-        {q && (
-          <QuestionBox key={q.id} q={q} num={etape + 1} total={questions.length}
-                       value={choix[q.id] ?? VIDE} onChange={(v) => answer(q.id, v)} />
-        )}
-        {questions.length > 0 && (
-          <div className="q-nav">
-            <button className="btn ghost small" disabled={etape === 0} onClick={() => setEtape(etape - 1)}>
-              ← Précédente
-            </button>
-            <div className="dots">
-              {questions.map((x, i) => (
-                <button key={x.id} aria-label={`Question ${i + 1}`} onClick={() => setEtape(i)}
-                        className={`dot${i === etape ? " cur" : ""}${toText(choix[x.id]) ? " done" : ""}`} />
-              ))}
-            </div>
-            {etape < questions.length - 1
-              ? <button className="btn small" onClick={() => setEtape(etape + 1)}>
-                  {q && toText(choix[q.id]) ? "Suivante →" : "Passer →"}
-                </button>
-              : <span className="small muted">Fini ✔</span>}
-          </div>
-        )}
+        <h2>{questions.length} questions express pour booster ton CV</h2>
+        <p className="small muted">Environ 1 minute. {answered > 0 && `${answered}/${questions.length} répondues.`}</p>
+        <QuizCV questions={questions} choix={choix} onAnswer={answer}
+                gain={analyse ? analyse.score_adequation - offer.analyse.score_adequation : null}
+                onFini={() => genRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} fin="Générer mon CV" />
         <div className="q">
           <label htmlFor="libre">Libre (facultatif)</label>
           <textarea id="libre" maxLength={1500} value={libre}
@@ -166,7 +144,7 @@ function OffreDetail() {
 
       {!offer.profil_connu && carteAdequation}
 
-      <section className="card">
+      <section className="card" ref={genRef}>
         <h2>Générer</h2>
         <div className="actions">
           {ACTIONS.map((act) => (

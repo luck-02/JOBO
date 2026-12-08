@@ -7,7 +7,9 @@ import {
   type Contrat, type Generation, type OfferSummary, type Preferences, type Question, type Raison, type TypeReaction,
 } from "../lib/api";
 import Icon from "./Icon";
-import QuestionBox, { toText, VIDE, type Choice } from "./QuestionBox";
+import { noterActivite } from "../lib/habitudes";
+import { toText, type Choice } from "./QuestionBox";
+import QuizCV from "./QuizCV";
 
 // Swipe d'offres (mobile) : droite = postuler, gauche = pas pour moi, haut = favori, tap = détail.
 // Chaque geste a aussi son bouton (accessibilité) et ses touches clavier (← → ↑, Retour arrière = annuler).
@@ -62,6 +64,7 @@ export default function SwipeDeck() {
     setPile((p) => p?.slice(1) ?? null);
     try {
       await api.react(offer.id, type);
+      noterActivite();
       setFaits((f) => [{ offer, type }, ...f].slice(0, MAX_ANNULER));
       if (type === "postuler") { setBandeau(null); setPanneau({ kind: "postuler", offer }); }
       else if (type === "passer") setBandeau({ kind: "passer", offer, raison: null });
@@ -161,7 +164,8 @@ export default function SwipeDeck() {
         )}
         {pile?.[1] && <Carte o={pile[1]} className="behind" />}
         {carte && (
-          <Carte o={carte} intention={intention}
+          <Carte o={carte} intention={intention} force={sortie ? 1 : Math.min(1, Math.max(Math.abs(drag.x), -drag.y) / SEUIL)}
+                 onInfo={() => router.push(`/offres/${encodeURIComponent(carte.id)}`)}
                  style={{ transform, transition: drag.actif && !sortie ? "none" : "transform .18s ease-out" }}
                  onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
         )}
@@ -177,7 +181,10 @@ export default function SwipeDeck() {
         <button className="round yes" onClick={() => agir("postuler")} disabled={!carte} aria-label="Postuler"
                 title="Postuler (→)"><Icon name="postuler" size={22} stroke={2.6} /><span>Je postule</span></button>
       </div>
-      <p className="small muted center swipe-help">Au clavier : ← ↑ → pour choisir, Retour arrière pour annuler.</p>
+      <p className="small muted center swipe-help">
+        <span className="swipe-help-mobile">← pas pour moi · ↑ favori · je postule →</span>
+        <span className="swipe-help-pc">Au clavier : ← ↑ → pour choisir, Entrée pour le détail, Retour arrière pour annuler.</span>
+      </p>
 
       {bandeau && (
         <div className="toast" role="status">
@@ -240,30 +247,46 @@ function initiales(nom: string): string {
   return (mots.slice(0, 2).map((m) => m[0]).join("") || "?").toUpperCase();
 }
 
-function Carte({ o, intention, className = "", ...rest }: {
-  o: OfferSummary; intention?: TypeReaction | null; className?: string;
+const TEINTES = ["#5B2EE0", "#FF7A59", "#0A7552", "#1D56C9", "#C21D66", "#B93C0B", "#17132B"];
+const MOTIFS = ["rond", "vague", "grille", "eclat"];
+function teinte(nom: string): { fond: string; motif: string } {
+  let h = 0;
+  for (const c of nom) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { fond: TEINTES[h % TEINTES.length], motif: MOTIFS[(h >> 3) % MOTIFS.length] };
+}
+const EMOJI_CONTRAT: Record<string, string> = { alternance: "🎓", stage: "🚀", cdi: "💼", cdd: "⏳" };
+
+// Carte façon appli de rencontre : grand visuel en haut (couleur et motif propres à l'entreprise, pas de photo
+// inventée), infos en bas, tampons qui apparaissent progressivement pendant le glisser, bouton « i » pour le détail.
+function Carte({ o, intention, force = 1, onInfo, className = "", ...rest }: {
+  o: OfferSummary; intention?: TypeReaction | null; force?: number; onInfo?: () => void; className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) {
+  const t = teinte(o.entreprise || o.intitule);
+  const jours = o.date_publication ? Math.max(0, Math.round((Date.now() - new Date(o.date_publication).getTime()) / 86400000)) : null;
   return (
     <div className={`card swipe-card ${className}`} {...rest}>
       {intention && (
-        <span className={`stamp ${intention}`}>
-          {intention === "postuler" ? "Postuler" : intention === "passer" ? "Pas pour moi" : "Favori"}
+        <span className={`stamp ${intention}`} style={{ opacity: force }}>
+          {intention === "postuler" ? "Je postule" : intention === "passer" ? "Pas pour moi" : "Favori"}
         </span>
       )}
-      <div className="swipe-card-top">
-        <span className="avatar" aria-hidden="true">{initiales(o.entreprise)}</span>
-        <span className="pill">{CONTRAT_LABEL[o.contrat] ?? o.contrat}</span>
+      <div className={`swipe-visuel motif-${t.motif}`} style={{ background: t.fond }} aria-hidden="true">
+        <span className="swipe-initiales">{initiales(o.entreprise)}</span>
+        <span className="swipe-emoji">{EMOJI_CONTRAT[o.contrat] ?? "✨"}</span>
       </div>
-      <div className="swipe-title">{o.intitule}</div>
-      <div className="swipe-ent">{o.entreprise}</div>
-      <div className="meta">
-        <span className="meta-lieu"><Icon name="lieu" size={16} />{o.lieu}</span>
-        {o.date_publication && <span>Publiée le {new Date(o.date_publication).toLocaleDateString("fr-FR")}</span>}
+      <div className="swipe-infos">
+        <div className="swipe-card-top">
+          <span className="pill">{CONTRAT_LABEL[o.contrat] ?? o.contrat}</span>
+          {jours !== null && <span className="small muted">{jours === 0 ? "Aujourd'hui" : jours < 8 ? `Il y a ${jours} j` : "Publiée le " + new Date(o.date_publication).toLocaleDateString("fr-FR")}</span>}
+        </div>
+        <div className="swipe-title">{o.intitule}</div>
+        <div className="swipe-ent">{o.entreprise}</div>
+        <div className="meta"><span className="meta-lieu"><Icon name="lieu" size={16} />{o.lieu}</span></div>
       </div>
-      <div className="swipe-hint small" aria-hidden="true">
-        <span>← Pas pour moi</span><span>↑ Favori</span><span>Je postule →</span>
-      </div>
-      <div className="small muted">Touche la carte pour tout lire</div>
+      {onInfo && (
+        <button className="swipe-info" aria-label="Voir le détail de l'offre" title="Détail (Entrée)"
+                onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onInfo(); }}>i</button>
+      )}
     </div>
   );
 }
@@ -327,16 +350,19 @@ function Postuler({ offer, onClose, onAnnuler }: { offer: OfferSummary; onClose:
   const epuise = restant === 0;
   return (
     <>
+      <div className="match" aria-hidden="true">
+        <span className="match-bulle moi">Toi</span>
+        <span className="match-coeur">🤝</span>
+        <span className="match-bulle elle" style={{ background: teinte(offer.entreprise || offer.intitule).fond }}>{initiales(offer.entreprise)}</span>
+      </div>
+      <p className="match-titre">Bonne pioche !</p>
       <div className="toast-row">
         <h2>Postuler : {offer.intitule}</h2>
         <button className="btn ghost small" onClick={onAnnuler} aria-label="Annuler ce swipe">Annuler</button>
       </div>
-      <p className="small muted">3 questions rapides pour adapter ton CV, toutes facultatives.</p>
+      <p className="small muted">3 questions express pour booster ton CV. Un tap par question, tout est facultatif.</p>
       {questions === null && <p className="muted">Chargement…</p>}
-      {questions?.map((q, i) => (
-        <QuestionBox key={q.id} q={q} num={i + 1} total={questions.length} value={choix[q.id] ?? VIDE}
-                     onChange={(v) => setChoix((c) => ({ ...c, [q.id]: v }))} />
-      ))}
+      {questions && <QuizCV questions={questions} choix={choix} onAnswer={(id, v) => setChoix((c) => ({ ...c, [id]: v }))} />}
       {error && <p className="error small">{error} {error.includes("profil") && <Link href="/profil">Compléter mon profil</Link>}</p>}
       {!epuise && (
         <button className="btn primary block" disabled={!!busy || restant === null} onClick={generer}>

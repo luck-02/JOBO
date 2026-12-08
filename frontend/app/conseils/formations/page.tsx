@@ -8,7 +8,7 @@ export default function Formations() {
   useEffect(() => { guide.filieres().then(setFs).catch(() => setFs([])); }, []);
   return (
     <>
-      <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
+      <Link href="/conseils" className="btn ghost">← Pour moi</Link>
       <h1>Écoles et formations</h1>
       <p className="small muted">
         Les grands types de diplômes, du plus court au plus long. Pour chercher une école précise :{" "}

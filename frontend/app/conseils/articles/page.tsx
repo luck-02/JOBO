@@ -9,8 +9,9 @@ export default function Articles() {
   useEffect(() => { guide.articles(cat).then(setArts).catch(() => setArts([])); }, [cat]);
   return (
     <>
-      <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
-      <h1>Conseils</h1>
+      <Link href="/conseils" className="btn ghost">← Pour moi</Link>
+      <h1>Blog</h1>
+      <p className="muted">Candidater, trouver une alternance, utiliser LinkedIn, préparer un entretien : les guides pas à pas.</p>
       <div className="chips">
         {[["", "Tout"], ...Object.entries(CATEGORIE_LABEL)].map(([k, l]) => (
           <button key={k} className={`chip ${cat === k ? "on" : ""}`} onClick={() => setCat(k)}>{l}</button>
