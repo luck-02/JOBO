@@ -813,5 +813,15 @@ def test_associations_par_ville():
     premieres = [a["ville"] for a in nantes]
     assert premieres == sorted(premieres, key=lambda v: v == "")      # locales d'abord, puis nationales
     mentors = client.get("/api/guide/associations", params={"ville": "Nantes", "besoin": "mentorat"}).json()
-    assert "AFEV Nantes" in [a["nom"] for a in mentors] and all(a["mentorat"] for a in mentors)
+    assert mentors and all(a["mentorat"] for a in mentors)
     assert client.get("/api/guide/associations", params={"ville": "Lille"}).json() == nationales
+
+
+def test_engagement_et_articles_candidature():
+    eng = client.get("/api/guide/associations", params={"besoin": "engagement", "ville": "Nantes"}).json()
+    noms = [a["nom"] for a in eng]
+    assert "AFEV" in noms and "AFEV Nantes" in noms and "Service civique" in noms
+    assert all(not a["mentorat"] for a in eng if a["nom"].startswith("AFEV"))
+    slugs = [a["slug"] for a in client.get("/api/guide/articles", params={"categorie": "candidature"}).json()]
+    assert {"alternance-linkedin", "ou-chercher-alternance", "candidater-pas-a-pas"} <= set(slugs)
+    assert client.get("/api/guide/articles", params={"categorie": "engagement"}).json()

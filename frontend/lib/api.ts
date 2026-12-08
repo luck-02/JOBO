@@ -238,7 +238,7 @@ export interface ResultatOrientation {
 export interface EtapeParcours { id: string; titre: string; detail: string; lien: string; faite: boolean }
 
 export const CATEGORIE_LABEL: Record<string, string> = {
-  candidature: "Candidater", entretien: "Entretien", entreprise: "En entreprise", orientation: "Orientation", moral: "Moral",
+  candidature: "Candidater", entretien: "Entretien", entreprise: "En entreprise", orientation: "Orientation", moral: "Moral", engagement: "Engagement",
 };
 
 export const guide = {

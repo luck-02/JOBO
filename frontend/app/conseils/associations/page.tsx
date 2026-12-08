@@ -5,7 +5,7 @@ import { api, guide, type Association } from "../../../lib/api";
 
 const BESOINS: [string, string][] = [
   ["", "Tout"], ["mentorat", "Un mentor"], ["alternance", "Alternance"], ["stage", "Stage"],
-  ["cdi", "CDI"], ["cdd", "CDD"], ["orientation", "M'orienter"],
+  ["cdi", "CDI"], ["cdd", "CDD"], ["orientation", "M'orienter"], ["engagement", "S'engager"],
 ];
 
 export default function Associations() {

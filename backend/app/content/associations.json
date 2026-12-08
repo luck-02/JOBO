@@ -165,7 +165,8 @@
   "aide": "Mission de quelques mois, indemnisée, pour tester un domaine et gagner de l'expérience.",
   "public": "16-25 ans (30 ans en situation de handicap)",
   "contrats": [
-   "orientation"
+   "orientation",
+   "engagement"
   ],
   "url": "https://www.service-civique.gouv.fr",
   "mentorat": false
@@ -208,14 +209,13 @@
  },
  {
   "nom": "AFEV",
-  "aide": "Des étudiants bénévoles accompagnent des jeunes en difficulté scolaire, 2 h par semaine pendant l'année. Tu peux aussi devenir mentor si tu es étudiant.",
-  "public": "Jeunes de 5 à 18 ans environ ; étudiants qui veulent devenir mentors",
+  "aide": "Deviens mentor bénévole : 2 h par semaine pour accompagner un jeune en difficulté scolaire. Une expérience qui compte sur ton CV.",
+  "public": "Étudiants et jeunes qui veulent s'engager",
   "contrats": [
-   "orientation",
-   "mentorat"
+   "engagement"
   ],
   "url": "https://afev.org/engagement/devenir-mentor",
-  "mentorat": true
+  "mentorat": false
  },
  {
   "nom": "Le Triptic",
@@ -281,7 +281,8 @@
   "aide": "Accompagne les projets portés par des jeunes, l'entraide entre pairs, et aide à trouver une mission de service civique.",
   "public": "Jeunes porteurs de projets",
   "contrats": [
-   "orientation"
+   "orientation",
+   "engagement"
   ],
   "url": "https://atelierdesinitiatives.org",
   "mentorat": false,
@@ -301,14 +302,13 @@
  },
  {
   "nom": "AFEV Nantes",
-  "aide": "L'antenne nantaise de l'AFEV : mentorat de jeunes par des étudiants et ateliers d'orientation.",
-  "public": "Jeunes en difficulté scolaire ; étudiants mentors",
+  "aide": "L'antenne nantaise de l'AFEV : devenir mentor d'un jeune près de chez toi, ou co-animer des ateliers d'orientation.",
+  "public": "Étudiants et jeunes qui veulent s'engager",
   "contrats": [
-   "orientation",
-   "mentorat"
+   "engagement"
   ],
   "url": "https://www.jeveuxaider.gouv.fr/organisations/8896-afev-nantes",
-  "mentorat": true,
+  "mentorat": false,
   "ville": "Nantes"
  }
 ]

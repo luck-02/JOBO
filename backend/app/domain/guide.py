@@ -17,7 +17,7 @@ class Article:
     """Article du blog de conseils."""
     slug: str
     titre: str
-    categorie: str          # "candidature", "entretien", "entreprise", "orientation", "moral"
+    categorie: str          # "candidature", "entretien", "entreprise", "orientation", "moral", "engagement"
     resume: str
     sections: list[dict] = field(default_factory=list)   # [{"titre": ..., "points": [...]}]
     minutes: int = 3
@@ -35,7 +35,7 @@ class Association:
     nom: str
     aide: str               # ce qu'elle fait, en une phrase
     public: str             # pour qui
-    contrats: list[str]     # "stage", "alternance", "cdi", "cdd", "orientation", "mentorat"
+    contrats: list[str]     # "stage", "alternance", "cdi", "cdd", "orientation", "mentorat", "engagement"
     url: str
     mentorat: bool = False
     gratuit: bool = True
@@ -165,7 +165,7 @@ def _cle_ville(v: str) -> str:
 
 
 def associations_pour(assos: list[Association], besoin: str = "", ville: str = "") -> list[Association]:
-    """Filtre par besoin (stage, alternance, cdi, cdd, orientation, mentorat) et par ville.
+    """Filtre par besoin (stage, alternance, cdi, cdd, orientation, mentorat, engagement) et par ville.
 
     Avec une ville : les structures de cette ville d'abord, puis les nationales (accessibles partout).
     Sans ville : seulement les nationales, pour ne pas noyer la liste sous les structures locales.
