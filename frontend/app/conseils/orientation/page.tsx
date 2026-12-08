@@ -43,7 +43,7 @@ export default function Orientation() {
     const tries = [...profils].sort((a, b) => res.scores[b.code] - res.scores[a.code]);
     return (
       <>
-        <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
+        <Link href="/conseils" className="btn ghost">← Pour moi</Link>
         <section className="card">
           <h1>Ton profil</h1>
           {res.dominants.length ? (
@@ -89,7 +89,7 @@ export default function Orientation() {
   const q = qs[i];
   return (
     <>
-      <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
+      <Link href="/conseils" className="btn ghost">← Pour moi</Link>
       <div className="score-head"><span>Qu&apos;est-ce qui te ressemble ?</span><span>{i + 1}/{qs.length}</span></div>
       <div className="bar"><div style={{ width: `${(100 * i) / qs.length}%`, background: "var(--primary)" }} /></div>
       <section className="card quiz-card" key={q.id}>

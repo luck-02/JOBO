@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "../lib/api";
+import { noterActivite } from "../lib/habitudes";
 import QuestionBox, { toText, VIDE, type Choice } from "./QuestionBox";
 
 // Les questions pour adapter le CV, en mini-jeu : une carte à la fois, barre de progression,
@@ -92,7 +93,7 @@ export default function QuizCV({ questions, choix, onAnswer, gain = null, onFini
             <span className={`quiz-bravo${bravo ? " on" : ""}`} role="status" aria-live="polite">{bravo}</span>
           </div>
           <QuestionBox q={q} num={etape + 1} total={total} value={choix[q.id] ?? VIDE} sansEntete
-                       onChange={(v) => onAnswer(q.id, v)} onPicked={() => suivante(true)} />
+                       onChange={(v) => { onAnswer(q.id, v); noterActivite(); }} onPicked={() => suivante(true)} />
           <div className="quiz-nav">
             <button type="button" className="btn ghost small" disabled={etape === 0} onClick={() => aller(etape - 1)}>← Retour</button>
             {toText(choix[q.id])

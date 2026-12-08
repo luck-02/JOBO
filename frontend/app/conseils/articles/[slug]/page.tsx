@@ -12,7 +12,7 @@ export default function ArticlePage() {
   if (!a) return <p className="muted">{err || "Chargement…"}</p>;
   return (
     <>
-      <Link href="/conseils/articles" className="btn ghost">← Conseils</Link>
+      <Link href="/conseils/articles" className="btn ghost">← Blog</Link>
       <article className="card">
         <h1>{a.titre}</h1>
         <p className="muted">{a.resume}</p>

@@ -16,7 +16,7 @@ export default function Metiers() {
   const domaines = [...new Set(ms.map((m) => m.domaine))].sort();
   return (
     <>
-      <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
+      <Link href="/conseils" className="btn ghost">← Pour moi</Link>
       <h1>Fiches métiers</h1>
       <p className="small muted">Pas d&apos;idée ? <Link href="/conseils/orientation">Fais le quiz d&apos;orientation</Link>.</p>
       <div className="chips">
