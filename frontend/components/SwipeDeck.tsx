@@ -7,7 +7,8 @@ import {
   type Contrat, type Generation, type OfferSummary, type Preferences, type Question, type Raison, type TypeReaction,
 } from "../lib/api";
 import Icon from "./Icon";
-import QuestionBox, { toText, VIDE, type Choice } from "./QuestionBox";
+import { toText, type Choice } from "./QuestionBox";
+import QuizCV from "./QuizCV";
 
 // Swipe d'offres (mobile) : droite = postuler, gauche = pas pour moi, haut = favori, tap = détail.
 // Chaque geste a aussi son bouton (accessibilité) et ses touches clavier (← → ↑, Retour arrière = annuler).
@@ -331,12 +332,9 @@ function Postuler({ offer, onClose, onAnnuler }: { offer: OfferSummary; onClose:
         <h2>Postuler : {offer.intitule}</h2>
         <button className="btn ghost small" onClick={onAnnuler} aria-label="Annuler ce swipe">Annuler</button>
       </div>
-      <p className="small muted">3 questions rapides pour adapter ton CV, toutes facultatives.</p>
+      <p className="small muted">3 questions express pour booster ton CV. Un tap par question, tout est facultatif.</p>
       {questions === null && <p className="muted">Chargement…</p>}
-      {questions?.map((q, i) => (
-        <QuestionBox key={q.id} q={q} num={i + 1} total={questions.length} value={choix[q.id] ?? VIDE}
-                     onChange={(v) => setChoix((c) => ({ ...c, [q.id]: v }))} />
-      ))}
+      {questions && <QuizCV questions={questions} choix={choix} onAnswer={(id, v) => setChoix((c) => ({ ...c, [id]: v }))} />}
       {error && <p className="error small">{error} {error.includes("profil") && <Link href="/profil">Compléter mon profil</Link>}</p>}
       {!epuise && (
         <button className="btn primary block" disabled={!!busy || restant === null} onClick={generer}>
