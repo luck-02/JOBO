@@ -1,45 +1,314 @@
 [
-  {"nom": "Mission locale", "aide": "Un conseiller t'accompagne gratuitement : projet, CV, offres locales, alternance, aides financières.",
-   "public": "16-25 ans sortis de l'école", "contrats": ["alternance", "stage", "cdi", "cdd", "orientation"],
-   "url": "https://www.unml.info", "mentorat": false},
-  {"nom": "France Travail", "aide": "Offres d'emploi et d'alternance, ateliers, accompagnement des demandeurs d'emploi.",
-   "public": "Tout le monde", "contrats": ["alternance", "cdi", "cdd"], "url": "https://www.francetravail.fr", "mentorat": false},
-  {"nom": "1 jeune 1 solution", "aide": "Plateforme de l'État : offres, aides, mentorat et accompagnement réunis au même endroit.",
-   "public": "Moins de 30 ans", "contrats": ["alternance", "stage", "cdi", "cdd", "orientation", "mentorat"],
-   "url": "https://www.1jeune1solution.gouv.fr", "mentorat": true},
-  {"nom": "La bonne alternance", "aide": "Offres d'alternance et entreprises qui recrutent souvent des alternants, même sans annonce.",
-   "public": "Futurs alternants", "contrats": ["alternance"], "url": "https://labonnealternance.apprentissage.beta.gouv.fr", "mentorat": false},
-  {"nom": "Nos quartiers ont du talent (NQT)", "aide": "Mentorat par des cadres et dirigeants pour décrocher un premier emploi.",
-   "public": "Jeunes diplômés, notamment issus des quartiers prioritaires", "contrats": ["cdi", "cdd", "alternance", "mentorat"],
-   "url": "https://jeunes.nqt.fr", "mentorat": true},
-  {"nom": "Article 1", "aide": "Mentorat et ateliers pour s'orienter, réussir ses études et entrer dans la vie pro.",
-   "public": "Lycéens et étudiants de milieux populaires", "contrats": ["orientation", "stage", "alternance", "mentorat"],
-   "url": "https://article-1.eu", "mentorat": true},
-  {"nom": "Proxité", "aide": "Un parrain ou une marraine bénévole t'accompagne dans ton projet scolaire ou professionnel.",
-   "public": "Jeunes des quartiers", "contrats": ["orientation", "alternance", "cdi", "cdd", "mentorat"],
-   "url": "https://www.jeveuxaider.gouv.fr/organisations/7049-association-proxite", "mentorat": true},
-  {"nom": "Sport dans la ville (Job dans la ville)", "aide": "Accompagnement vers l'emploi et l'alternance, rencontres avec des entreprises partenaires.",
-   "public": "Jeunes des quartiers prioritaires", "contrats": ["alternance", "stage", "cdi", "cdd", "mentorat"],
-   "url": "https://www.sportdanslaville.com", "mentorat": true},
-  {"nom": "Viens voir mon taf", "aide": "Trouve un stage d'observation (3e, seconde) même sans réseau.",
-   "public": "Collégiens et lycéens", "contrats": ["stage", "orientation"], "url": "https://www.viensvoirmontaf.fr", "mentorat": false},
-  {"nom": "1 élève 1 stage", "aide": "Plateforme officielle des offres de stage pour les élèves de 3e et de seconde.",
-   "public": "Collégiens et lycéens", "contrats": ["stage"], "url": "https://1eleve1stage.education.gouv.fr", "mentorat": false},
-  {"nom": "Écoles de la 2e chance (E2C)", "aide": "Formation et stages en entreprise pour repartir sans diplôme.",
-   "public": "16-25 ans sans diplôme ni qualification", "contrats": ["stage", "alternance", "orientation"],
-   "url": "https://reseau-e2c.fr", "mentorat": false},
-  {"nom": "EPIDE", "aide": "Établissement d'insertion : formation, remise à niveau et projet pro en internat.",
-   "public": "Jeunes de 17 à 25 ans sans diplôme ou en difficulté", "contrats": ["orientation", "cdi", "cdd"],
-   "url": "https://www.epide.fr", "mentorat": false},
-  {"nom": "Apprentis d'Auteuil", "aide": "Formation, insertion et accompagnement des jeunes en difficulté.",
-   "public": "Jeunes en difficulté", "contrats": ["alternance", "orientation"], "url": "https://www.apprentis-auteuil.org", "mentorat": false},
-  {"nom": "Service civique", "aide": "Mission de quelques mois, indemnisée, pour tester un domaine et gagner de l'expérience.",
-   "public": "16-25 ans (30 ans en situation de handicap)", "contrats": ["orientation"],
-   "url": "https://www.service-civique.gouv.fr", "mentorat": false},
-  {"nom": "Info Jeunesse (CIDJ)", "aide": "Informations gratuites sur les métiers, les études, les jobs et les aides.",
-   "public": "Jeunes", "contrats": ["orientation", "stage", "alternance"], "url": "https://www.cidj.com", "mentorat": false},
-  {"nom": "APEC", "aide": "Conseils et offres pour les jeunes diplômés à partir de bac+3.",
-   "public": "Jeunes diplômés bac+3 et plus", "contrats": ["cdi", "cdd", "stage"], "url": "https://www.apec.fr", "mentorat": false},
-  {"nom": "Agefiph", "aide": "Aides et accompagnement à l'emploi et à l'alternance pour les personnes en situation de handicap.",
-   "public": "Personnes en situation de handicap", "contrats": ["alternance", "cdi", "cdd"], "url": "https://www.agefiph.fr", "mentorat": false}
+ {
+  "nom": "Mission locale",
+  "aide": "Un conseiller t'accompagne gratuitement : projet, CV, offres locales, alternance, aides financières.",
+  "public": "16-25 ans sortis de l'école",
+  "contrats": [
+   "alternance",
+   "stage",
+   "cdi",
+   "cdd",
+   "orientation"
+  ],
+  "url": "https://www.unml.info",
+  "mentorat": false
+ },
+ {
+  "nom": "France Travail",
+  "aide": "Offres d'emploi et d'alternance, ateliers, accompagnement des demandeurs d'emploi.",
+  "public": "Tout le monde",
+  "contrats": [
+   "alternance",
+   "cdi",
+   "cdd"
+  ],
+  "url": "https://www.francetravail.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "1 jeune 1 solution",
+  "aide": "Plateforme de l'État : offres, aides, mentorat et accompagnement réunis au même endroit.",
+  "public": "Moins de 30 ans",
+  "contrats": [
+   "alternance",
+   "stage",
+   "cdi",
+   "cdd",
+   "orientation",
+   "mentorat"
+  ],
+  "url": "https://www.1jeune1solution.gouv.fr",
+  "mentorat": true
+ },
+ {
+  "nom": "La bonne alternance",
+  "aide": "Offres d'alternance et entreprises qui recrutent souvent des alternants, même sans annonce.",
+  "public": "Futurs alternants",
+  "contrats": [
+   "alternance"
+  ],
+  "url": "https://labonnealternance.apprentissage.beta.gouv.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "Nos quartiers ont du talent (NQT)",
+  "aide": "Mentorat par des cadres et dirigeants pour décrocher un premier emploi.",
+  "public": "Jeunes diplômés, notamment issus des quartiers prioritaires",
+  "contrats": [
+   "cdi",
+   "cdd",
+   "alternance",
+   "mentorat"
+  ],
+  "url": "https://jeunes.nqt.fr",
+  "mentorat": true
+ },
+ {
+  "nom": "Article 1",
+  "aide": "Mentorat et ateliers pour s'orienter, réussir ses études et entrer dans la vie pro.",
+  "public": "Lycéens et étudiants de milieux populaires",
+  "contrats": [
+   "orientation",
+   "stage",
+   "alternance",
+   "mentorat"
+  ],
+  "url": "https://article-1.eu",
+  "mentorat": true
+ },
+ {
+  "nom": "Proxité",
+  "aide": "Un parrain ou une marraine bénévole t'accompagne dans ton projet scolaire ou professionnel.",
+  "public": "Jeunes des quartiers",
+  "contrats": [
+   "orientation",
+   "alternance",
+   "cdi",
+   "cdd",
+   "mentorat"
+  ],
+  "url": "https://www.jeveuxaider.gouv.fr/organisations/7049-association-proxite",
+  "mentorat": true
+ },
+ {
+  "nom": "Sport dans la ville (Job dans la ville)",
+  "aide": "Accompagnement vers l'emploi et l'alternance, rencontres avec des entreprises partenaires.",
+  "public": "Jeunes des quartiers prioritaires",
+  "contrats": [
+   "alternance",
+   "stage",
+   "cdi",
+   "cdd",
+   "mentorat"
+  ],
+  "url": "https://www.sportdanslaville.com",
+  "mentorat": true
+ },
+ {
+  "nom": "Viens voir mon taf",
+  "aide": "Trouve un stage d'observation (3e, seconde) même sans réseau.",
+  "public": "Collégiens et lycéens",
+  "contrats": [
+   "stage",
+   "orientation"
+  ],
+  "url": "https://www.viensvoirmontaf.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "1 élève 1 stage",
+  "aide": "Plateforme officielle des offres de stage pour les élèves de 3e et de seconde.",
+  "public": "Collégiens et lycéens",
+  "contrats": [
+   "stage"
+  ],
+  "url": "https://1eleve1stage.education.gouv.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "Écoles de la 2e chance (E2C)",
+  "aide": "Formation et stages en entreprise pour repartir sans diplôme.",
+  "public": "16-25 ans sans diplôme ni qualification",
+  "contrats": [
+   "stage",
+   "alternance",
+   "orientation"
+  ],
+  "url": "https://reseau-e2c.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "EPIDE",
+  "aide": "Établissement d'insertion : formation, remise à niveau et projet pro en internat.",
+  "public": "Jeunes de 17 à 25 ans sans diplôme ou en difficulté",
+  "contrats": [
+   "orientation",
+   "cdi",
+   "cdd"
+  ],
+  "url": "https://www.epide.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "Apprentis d'Auteuil",
+  "aide": "Formation, insertion et accompagnement des jeunes en difficulté.",
+  "public": "Jeunes en difficulté",
+  "contrats": [
+   "alternance",
+   "orientation"
+  ],
+  "url": "https://www.apprentis-auteuil.org",
+  "mentorat": false
+ },
+ {
+  "nom": "Service civique",
+  "aide": "Mission de quelques mois, indemnisée, pour tester un domaine et gagner de l'expérience.",
+  "public": "16-25 ans (30 ans en situation de handicap)",
+  "contrats": [
+   "orientation"
+  ],
+  "url": "https://www.service-civique.gouv.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "Info Jeunesse (CIDJ)",
+  "aide": "Informations gratuites sur les métiers, les études, les jobs et les aides.",
+  "public": "Jeunes",
+  "contrats": [
+   "orientation",
+   "stage",
+   "alternance"
+  ],
+  "url": "https://www.cidj.com",
+  "mentorat": false
+ },
+ {
+  "nom": "APEC",
+  "aide": "Conseils et offres pour les jeunes diplômés à partir de bac+3.",
+  "public": "Jeunes diplômés bac+3 et plus",
+  "contrats": [
+   "cdi",
+   "cdd",
+   "stage"
+  ],
+  "url": "https://www.apec.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "Agefiph",
+  "aide": "Aides et accompagnement à l'emploi et à l'alternance pour les personnes en situation de handicap.",
+  "public": "Personnes en situation de handicap",
+  "contrats": [
+   "alternance",
+   "cdi",
+   "cdd"
+  ],
+  "url": "https://www.agefiph.fr",
+  "mentorat": false
+ },
+ {
+  "nom": "AFEV",
+  "aide": "Des étudiants bénévoles accompagnent des jeunes en difficulté scolaire, 2 h par semaine pendant l'année. Tu peux aussi devenir mentor si tu es étudiant.",
+  "public": "Jeunes de 5 à 18 ans environ ; étudiants qui veulent devenir mentors",
+  "contrats": [
+   "orientation",
+   "mentorat"
+  ],
+  "url": "https://afev.org/engagement/devenir-mentor",
+  "mentorat": true
+ },
+ {
+  "nom": "Le Triptic",
+  "aide": "Pépinière d'initiatives jeunesse : infos sans rendez-vous sur l'emploi, les stages, la formation, le BAFA, le permis, et aide pour monter tes projets.",
+  "public": "16-25 ans",
+  "contrats": [
+   "stage",
+   "cdi",
+   "cdd",
+   "orientation"
+  ],
+  "url": "https://metropole.nantes.fr/services/jeunesse-etudiants/accompagnement-projets/pepinieres-initiatives-jeunesse",
+  "mentorat": false,
+  "ville": "Nantes",
+  "adresse": "Doulon-Bottière : maisons de quartier La Bottière (147 route de Sainte-Luce) et La Locomotive (109 av. de la Gare de Saint-Joseph)"
+ },
+ {
+  "nom": "Pépinières d'initiatives jeunesse (L'ÉclectiC, L'Horizon, L'Étincelle, Rhézone)",
+  "aide": "Même accueil que le Triptic dans d'autres quartiers : infos emploi, stages, formation, aides, et accompagnement de projets.",
+  "public": "16-25 ans",
+  "contrats": [
+   "stage",
+   "cdi",
+   "cdd",
+   "orientation"
+  ],
+  "url": "https://metropole.nantes.fr/services/jeunesse-etudiants/accompagnement-projets/pepinieres-initiatives-jeunesse",
+  "mentorat": false,
+  "ville": "Nantes",
+  "adresse": "Nantes Nord, Breil, Bellevue, Centre et Sud"
+ },
+ {
+  "nom": "Mission locale Nantes Métropole (ATDEC)",
+  "aide": "Accompagnement personnalisé vers l'emploi : projet pro, préparation aux entretiens, forums, ateliers, ordinateurs en libre accès.",
+  "public": "16-25 ans sortis de l'école",
+  "contrats": [
+   "alternance",
+   "stage",
+   "cdi",
+   "cdd",
+   "orientation"
+  ],
+  "url": "https://metropole.nantes.fr/services/emploi-economie/aide-recherche-emploi",
+  "mentorat": false,
+  "ville": "Nantes"
+ },
+ {
+  "nom": "Infos jeunes Pays de la Loire",
+  "aide": "Accueil gratuit et anonyme, sans rendez-vous : études, jobs, bénévolat, permis, vacances, avec un pro si besoin.",
+  "public": "Jeunes",
+  "contrats": [
+   "orientation",
+   "stage",
+   "cdd"
+  ],
+  "url": "https://www.infos-jeunes.fr",
+  "mentorat": false,
+  "ville": "Nantes",
+  "adresse": "37 rue Saint-Léonard"
+ },
+ {
+  "nom": "L'atelier des initiatives",
+  "aide": "Accompagne les projets portés par des jeunes, l'entraide entre pairs, et aide à trouver une mission de service civique.",
+  "public": "Jeunes porteurs de projets",
+  "contrats": [
+   "orientation"
+  ],
+  "url": "https://atelierdesinitiatives.org",
+  "mentorat": false,
+  "ville": "Nantes",
+  "adresse": "Quai des Salorges"
+ },
+ {
+  "nom": "Plan Job (Léo Lagrange Ouest)",
+  "aide": "Missions rémunérées de 3 heures, sans diplôme, pour une première expérience pro.",
+  "public": "16-21 ans des quartiers prioritaires de Nantes, de Saint-Herblain ou de Couëron",
+  "contrats": [
+   "cdd"
+  ],
+  "url": "https://metropole.nantes.fr/mes-services-mon-quotidien/acquerir-une-premiere-experience-professionnelle",
+  "mentorat": false,
+  "ville": "Nantes"
+ },
+ {
+  "nom": "AFEV Nantes",
+  "aide": "L'antenne nantaise de l'AFEV : mentorat de jeunes par des étudiants et ateliers d'orientation.",
+  "public": "Jeunes en difficulté scolaire ; étudiants mentors",
+  "contrats": [
+   "orientation",
+   "mentorat"
+  ],
+  "url": "https://www.jeveuxaider.gouv.fr/organisations/8896-afev-nantes",
+  "mentorat": true,
+  "ville": "Nantes"
+ }
 ]

@@ -801,3 +801,17 @@ def test_lettre_type_envoyee_a_l_ia_seulement_pour_la_lettre():
     w._call = lambda tool, prompt: vu.setdefault("p", prompt) and {"objet": "o", "paragraphes": ["x"]}
     w.write_letter(p, o, None)
     assert "<lettre_type>" in vu["p"] and "passionné" in vu["p"]
+
+
+def test_associations_par_ville():
+    assert "Nantes" in client.get("/api/guide/villes").json()
+    nationales = client.get("/api/guide/associations").json()
+    assert nationales and all(a["ville"] == "" for a in nationales)
+    nantes = client.get("/api/guide/associations", params={"ville": "nantes"}).json()
+    noms = [a["nom"] for a in nantes]
+    assert "Le Triptic" in noms and "AFEV" in noms
+    premieres = [a["ville"] for a in nantes]
+    assert premieres == sorted(premieres, key=lambda v: v == "")      # locales d'abord, puis nationales
+    mentors = client.get("/api/guide/associations", params={"ville": "Nantes", "besoin": "mentorat"}).json()
+    assert "AFEV Nantes" in [a["nom"] for a in mentors] and all(a["mentorat"] for a in mentors)
+    assert client.get("/api/guide/associations", params={"ville": "Lille"}).json() == nationales

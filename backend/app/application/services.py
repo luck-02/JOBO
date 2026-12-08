@@ -558,8 +558,11 @@ class GuideService:
     def motivation(self, moment: str = "jour") -> guide.Motivation | None:
         return guide.message_du_jour(self.content.motivations(), self.today(), moment)
 
-    def associations(self, besoin: str = "") -> list[guide.Association]:
-        return guide.associations_pour(self.content.associations(), besoin)
+    def associations(self, besoin: str = "", ville: str = "") -> list[guide.Association]:
+        return guide.associations_pour(self.content.associations(), besoin, ville)
+
+    def villes(self) -> list[str]:
+        return guide.villes(self.content.associations())
 
     def aides(self) -> list[guide.Aide]:
         return self.content.aides()

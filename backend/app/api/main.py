@@ -535,8 +535,13 @@ def guide_motivation(moment: str = "jour"):
 
 
 @app.get("/api/guide/associations")
-def guide_associations(besoin: str = ""):
-    return [asdict(a) for a in container.guide.associations(besoin)]
+def guide_associations(besoin: str = "", ville: str = ""):
+    return [asdict(a) for a in container.guide.associations(besoin, ville[:60])]
+
+
+@app.get("/api/guide/villes")
+def guide_villes():
+    return container.guide.villes()
 
 
 @app.get("/api/guide/aides")
