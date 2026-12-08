@@ -8,7 +8,7 @@ export default function Aides() {
   useEffect(() => { guide.aides().then(setAs).catch(() => setAs([])); }, []);
   return (
     <>
-      <Link href="/conseils" className="btn ghost">← Accompagnement</Link>
+      <Link href="/conseils" className="btn ghost">← Pour moi</Link>
       <h1>Aides jeunes</h1>
       <p className="small muted">Les conditions changent : vérifie toujours sur le site officiel avant de demander.</p>
       {as === null ? <p className="muted">Chargement…</p> : as.map((a) => (

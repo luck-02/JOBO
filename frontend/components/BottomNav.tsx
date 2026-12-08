@@ -6,7 +6,7 @@ import Icon, { type IconName } from "./Icon";
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Offres", icon: "offres" },
   { href: "/suivi", label: "Suivi", icon: "suivi" },
-  { href: "/conseils", label: "Conseils", icon: "conseils" },
+  { href: "/conseils", label: "Pour moi", icon: "conseils" },
   { href: "/profil", label: "Profil", icon: "profil" },
 ];
 
