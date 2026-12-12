@@ -34,6 +34,12 @@ def build(settings: Settings) -> Container:
         from .adapters.offers.france_travail import FranceTravailOfferSource
         offer_source = FranceTravailOfferSource(settings.france_travail_client_id,
                                                 settings.france_travail_client_secret)
+    elif settings.offers_provider == "catalog":
+        from .adapters.db.sqlalchemy_repo import SqlOfferCatalog
+        from .adapters.offers.catalog import CatalogOfferSource
+        from .adapters.offers.demo import DemoOfferSource
+        _prepare_sqlite(settings)
+        offer_source = CatalogOfferSource(SqlOfferCatalog(settings.database_url), DemoOfferSource())
     else:
         from .adapters.offers.demo import DemoOfferSource
         offer_source = DemoOfferSource()
@@ -65,8 +71,7 @@ def build(settings: Settings) -> Container:
     from .adapters.infra import LocalFileStorage
     from .adapters.pdf.weasyprint_renderer import WeasyPrintRenderer
 
-    if settings.database_url.startswith("sqlite:///./"):
-        Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    _prepare_sqlite(settings)
 
     imported = SqlImportedOfferRepository(settings.database_url)
     offers = OfferService(offer_source, imported)
@@ -109,3 +114,26 @@ def _auth(settings: Settings):
         raise RuntimeError("AUTH_PROVIDER=demo interdit en production : n'importe qui pourrait se connecter")
     from .adapters.auth.demo import DemoAuthProvider
     return DemoAuthProvider()
+
+
+def _prepare_sqlite(settings: Settings) -> None:
+    if settings.database_url.startswith("sqlite:///./"):
+        Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+
+
+def build_catalog_import(settings: Settings):
+    """Câblage du job d'import : une source par clé présente dans .env."""
+    from .adapters.db.sqlalchemy_repo import SqlOfferCatalog
+    from .application.services import CatalogImportService
+
+    feeds = []
+    if settings.france_travail_client_id and settings.france_travail_client_secret:
+        from .adapters.offers.france_travail import FranceTravailOfferSource
+        feeds.append(FranceTravailOfferSource(settings.france_travail_client_id,
+                                              settings.france_travail_client_secret, timeout=30.0,
+                                              max_par_zone=settings.import_max_par_zone))
+    if settings.lba_api_token:
+        from .adapters.offers.la_bonne_alternance import LaBonneAlternanceFeed
+        feeds.append(LaBonneAlternanceFeed(settings.lba_api_token, settings.lba_api_url))
+    _prepare_sqlite(settings)
+    return CatalogImportService(SqlOfferCatalog(settings.database_url), feeds)

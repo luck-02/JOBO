@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from .accounts import Session, Utilisateur
+from .catalog import OffreCollectee, Zone
 from .guide import Aide, Article, Association, Filiere, Metier, Motivation, QuestionOrientation
 from .questions import Answer
 from .swipe import Preferences, Reaction
@@ -29,6 +30,30 @@ class OfferSource(Protocol):
     def search(self, query: OfferQuery) -> list[OfferSummary]: ...
 
     def get(self, offer_id: str) -> Offer | None: ...
+
+
+class OfferFeed(Protocol):
+    """Source officielle que l'on interroge pour remplir le catalogue (France Travail, La bonne alternance)."""
+
+    nom: str
+
+    def collect(self, zone: Zone) -> list[OffreCollectee]: ...
+
+
+class OfferCatalog(Protocol):
+    """Catalogue des offres réelles en base ; sert aussi d'OfferSource pour la recherche et le swipe."""
+
+    def search(self, query: OfferQuery) -> list[OfferSummary]: ...
+
+    def get(self, offer_id: str) -> Offer | None: ...
+
+    def upsert(self, offers: list[Offer], vue_le: str) -> int: ...
+
+    def purge(self, aujourd_hui: str) -> int:
+        """Retire les offres expirées ou que les sources ne donnent plus ; renvoie le nombre retiré."""
+        ...
+
+    def count(self) -> int: ...
 
 
 class CompanyInfoSource(Protocol):

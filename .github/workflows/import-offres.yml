@@ -1,0 +1,51 @@
+# Remplit la base (Supabase) avec les vraies offres, chaque matin, sans les écoles.
+# Secrets à créer dans GitHub > Settings > Secrets and variables > Actions :
+#   DATABASE_URL (même valeur que sur Render), FRANCE_TRAVAIL_CLIENT_ID, FRANCE_TRAVAIL_CLIENT_SECRET, LBA_API_TOKEN
+# Lancement à la main : onglet Actions > « Import des offres » > Run workflow.
+name: Import des offres
+
+on:
+  schedule:
+    - cron: "30 4 * * *"      # 5 h 30 à Paris (heure d'hiver)
+  workflow_dispatch:
+    inputs:
+      departements:
+        description: "Départements (vide = liste par défaut)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-offres
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install sqlalchemy "psycopg[binary]" httpx pydantic-settings
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
+          FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
+          LBA_API_TOKEN: ${{ secrets.LBA_API_TOKEN }}
+          INPUT_DEPARTEMENTS: ${{ github.event.inputs.departements }}
+        run: |
+          if [ -n "$INPUT_DEPARTEMENTS" ]; then
+            python -m app.jobs.import_offers --departements "$INPUT_DEPARTEMENTS"
+          else
+            python -m app.jobs.import_offers
+          fi

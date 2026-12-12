@@ -10,6 +10,10 @@ export interface Keyword { terme: string; niveau: "obligatoire" | "important" | 
 export interface Analysis { score_adequation: number; mots_cles: Keyword[]; points_forts: string[]; ecarts: string[] }
 export interface Offer extends OfferSummary {
   description: string; competences: string[]; url: string; source: string;
+  // Infos complètes des offres réelles (vides pour une offre importée par lien ou de démo)
+  salaire?: string; temps_travail?: string; experience?: string; niveau?: string; debut?: string; duree?: string;
+  teletravail?: string; secteur?: string; effectif?: string; entreprise_description?: string;
+  entreprise_site?: string; nb_postes?: number; date_publication: string; date_expiration?: string;
   analyse: Analysis;
   profil_connu: boolean;   // profil déjà rempli : l'adéquation peut s'afficher avant les questions
   matching: { score: number; atouts: string[]; manques: string[] };
