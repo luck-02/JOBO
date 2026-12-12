@@ -123,7 +123,9 @@ function OffreDetail() {
         <div className="meta"><span className="pill">{CONTRAT_LABEL[offer.contrat]}</span>
           {offer.url && <a href={offer.url} target="_blank" rel="noopener noreferrer">Voir l&apos;annonce d&apos;origine</a>}
         </div>
+        <InfosOffre offer={offer} />
         <Description texte={offer.description} motsCles={a.mots_cles} />
+        {offer.source && <p className="small muted">Source : {offer.source}</p>}
       </section>
 
       {offer.profil_connu && carteAdequation}
@@ -223,6 +225,50 @@ function OffreDetail() {
           </dl>
           <p className="small muted">Source : {company.source}</p>
         </section>
+      )}
+    </>
+  );
+}
+
+function dateFr(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso.slice(0, 10) + "T12:00:00");
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Les infos pratiques de l'offre (salaire, durée, niveau...) : seulement celles que la source donne. */
+function InfosOffre({ offer }: { offer: Offer }) {
+  const lignes: [string, string][] = [
+    ["Salaire", offer.salaire ?? ""],
+    ["Durée", offer.duree ?? ""],
+    ["Début", dateFr(offer.debut)],
+    ["Temps de travail", offer.temps_travail ?? ""],
+    ["Télétravail", offer.teletravail ?? ""],
+    ["Niveau visé", offer.niveau ?? ""],
+    ["Expérience", offer.experience ?? ""],
+    ["Postes", offer.nb_postes && offer.nb_postes > 1 ? String(offer.nb_postes) : ""],
+    ["Secteur", offer.secteur ?? ""],
+    ["Taille", offer.effectif ?? ""],
+    ["Publiée le", dateFr(offer.date_publication)],
+    ["Jusqu'au", dateFr(offer.date_expiration)],
+  ];
+  const visibles = lignes.filter(([, v]) => v);
+  if (!visibles.length && !offer.entreprise_description) return null;
+  return (
+    <>
+      {visibles.length > 0 && (
+        <dl className="infos-offre">
+          {visibles.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
+        </dl>
+      )}
+      {offer.entreprise_description && (
+        <details className="small">
+          <summary>L&apos;entreprise</summary>
+          <p>{offer.entreprise_description}</p>
+          {offer.entreprise_site?.startsWith("http") && (
+            <a href={offer.entreprise_site} target="_blank" rel="noopener noreferrer">Site de l&apos;entreprise</a>
+          )}
+        </details>
       )}
     </>
   );

@@ -13,7 +13,7 @@ services:
       - { key: APP_ENV, value: production }
       - { key: AUTH_PROVIDER, value: supabase }
       - { key: STORAGE_PROVIDER, value: supabase }   # disque de Render effacé à chaque redémarrage
-      - { key: OFFERS_PROVIDER, value: france_travail }
+      - { key: OFFERS_PROVIDER, value: catalog }      # vraies offres importées chaque jour (GitHub Actions)
       - { key: WRITER_PROVIDER, value: anthropic }
       - { key: COMPANY_PROVIDER, value: annuaire }
       - { key: CLIENT_IP_HEADER, value: x-forwarded-for }

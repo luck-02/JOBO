@@ -21,6 +21,7 @@ from ..domain.models import (
     Profile,
 )
 from ..domain.errors import UserFacingError
+from ..domain import catalog as catalogue
 from ..domain import guide
 from ..domain.questions import Answer, Question, analyse_with_answers, clean_answers, questions_for_offer
 from ..domain.swipe import (
@@ -29,6 +30,8 @@ from ..domain.swipe import (
 )
 from ..domain.tracking import Candidature, Etape, Statut, Stats, changer_statut, stats
 from ..domain.ports import (
+    OfferCatalog,
+    OfferFeed,
     AuthProvider,
     CandidatureRepository,
     CompanyInfoSource,
@@ -89,6 +92,32 @@ class OfferService:
         if offer is None:
             raise NotFound(offer_id)
         return offer
+
+
+@dataclass
+class CatalogImportService:
+    """Remplit le catalogue avec les offres réelles des sources officielles, sans les écoles."""
+    catalog: OfferCatalog
+    feeds: list[OfferFeed]
+    today: Callable[[], date] = date.today
+
+    def run(self, zones: list[catalogue.Zone]) -> catalogue.BilanImport:
+        collectees: list[catalogue.OffreCollectee] = []
+        erreurs: list[str] = []
+        for feed in self.feeds:
+            for z in zones:
+                try:
+                    collectees += feed.collect(z)
+                except Exception as e:  # une source en panne ne bloque pas les autres
+                    erreurs.append(f"{feed.nom} {z.departement} {z.contrat.value} : {type(e).__name__} {e}"[:300])
+        aujourd_hui = self.today()
+        offres, bilan = catalogue.trier(collectees, aujourd_hui)
+        bilan.erreurs = erreurs
+        bilan.enregistrees = self.catalog.upsert(offres, aujourd_hui.isoformat())
+        # Si tout a échoué, on ne vide pas le catalogue : les offres d'hier restent visibles.
+        if offres or not erreurs:
+            bilan.retirees = self.catalog.purge(aujourd_hui.isoformat())
+        return bilan
 
 
 @dataclass

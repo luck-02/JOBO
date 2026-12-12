@@ -5,13 +5,15 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import JSON, Column, Date, DateTime, Integer, String, create_engine, func, update
+from sqlalchemy import JSON, Column, Date, DateTime, Integer, String, Text, create_engine, func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, declarative_base
 
-from ...domain.models import ContractType, Experience, Formation, Offer, Profile
+from ...domain.ats import normalize
+from ...domain.catalog import JOURS_SANS_NOUVELLES
+from ...domain.models import ContractType, Experience, Formation, Offer, OfferQuery, OfferSummary, Profile
 from ...domain.swipe import Preferences, Raison, Reaction, TypeReaction
 from ...domain.tracking import Candidature, Etape, Statut
 
@@ -85,9 +87,7 @@ class SqlImportedOfferRepository:
             row = s.get(ImportedOfferRow, offer_id)
             if not row:
                 return None
-            d = dict(row.data)
-            d["contrat"] = ContractType(d["contrat"])
-            return Offer(**d)
+            return _offer_from_dict(row.data)
 
     def reassign(self, old_owner: str, new_owner: str) -> None:
         with Session(self._engine) as s:
@@ -275,3 +275,87 @@ class SqlDailyLimiter:
         with Session(self._engine) as s:
             s.query(UsageRow).delete()
             s.commit()
+
+
+# ---------- Catalogue d'offres réelles (rempli par app.jobs.import_offers) ----------
+
+class CatalogOfferRow(Base):
+    __tablename__ = "catalog_offers"
+    id = Column(String(64), primary_key=True)
+    source = Column(String(40), index=True, nullable=False)
+    contrat = Column(String(20), index=True, nullable=False)
+    departement = Column(String(3), index=True, default="")
+    date_publication = Column(String(10), index=True, default="")
+    date_expiration = Column(String(10), index=True, default="")
+    vue_le = Column(String(10), index=True, default="")
+    texte = Column(Text, default="")          # intitulé + entreprise + description normalisés, pour la recherche
+    data = Column(JSON, nullable=False)
+
+
+def _offer_from_dict(d: dict) -> Offer:
+    d = dict(d)
+    d["contrat"] = ContractType(d["contrat"])
+    known = Offer.__dataclass_fields__
+    return Offer(**{k: v for k, v in d.items() if k in known})
+
+
+def _departement(lieu: str) -> str:
+    """« 44 - Nantes » -> « 44 » (format des lieux dans toute l'appli)."""
+    head = lieu.split(" - ", 1)[0].strip().upper()
+    return head if head and len(head) <= 3 and (head.isdigit() or head in ("2A", "2B")) else ""
+
+
+class SqlOfferCatalog:
+    """Offres réelles stockées en base. Implémente OfferSource (recherche, détail) et OfferCatalog (import)."""
+
+    def __init__(self, url: str):
+        kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
+        self._engine = create_engine(url, **kwargs)
+        Base.metadata.create_all(self._engine)
+
+    def search(self, query: OfferQuery) -> list[OfferSummary]:
+        with Session(self._engine) as s:
+            q = s.query(CatalogOfferRow).filter(CatalogOfferRow.date_expiration >= date.today().isoformat())
+            if query.contrat:
+                q = q.filter(CatalogOfferRow.contrat == query.contrat.value)
+            if query.lieu:
+                q = q.filter(CatalogOfferRow.departement == query.lieu.upper())
+            for w in normalize(query.mots_cles).split()[:8]:
+                q = q.filter(CatalogOfferRow.texte.contains(w, autoescape=True))
+            rows = (q.order_by(CatalogOfferRow.date_publication.desc(), CatalogOfferRow.id)
+                    .offset(query.page * query.taille).limit(query.taille).all())
+            out = []
+            for r in rows:
+                o = _offer_from_dict(r.data)
+                out.append(OfferSummary(o.id, o.intitule, o.entreprise, o.lieu, o.contrat, o.date_publication))
+            return out
+
+    def get(self, offer_id: str) -> Offer | None:
+        with Session(self._engine) as s:
+            row = s.get(CatalogOfferRow, offer_id)
+            return _offer_from_dict(row.data) if row else None
+
+    def upsert(self, offers: list[Offer], vue_le: str) -> int:
+        with Session(self._engine) as s:
+            for o in offers:
+                s.merge(CatalogOfferRow(
+                    id=o.id, source=o.source[:40], contrat=o.contrat.value, departement=_departement(o.lieu),
+                    date_publication=o.date_publication[:10], date_expiration=o.date_expiration[:10],
+                    vue_le=vue_le, texte=normalize(f"{o.intitule} {o.entreprise} {o.description}"),
+                    data=asdict(o),
+                ))
+            s.commit()
+        return len(offers)
+
+    def purge(self, aujourd_hui: str) -> int:
+        limite = (date.fromisoformat(aujourd_hui) - timedelta(days=JOURS_SANS_NOUVELLES)).isoformat()
+        with Session(self._engine) as s:
+            n = (s.query(CatalogOfferRow)
+                 .filter(or_(CatalogOfferRow.date_expiration < aujourd_hui, CatalogOfferRow.vue_le < limite))
+                 .delete(synchronize_session=False))
+            s.commit()
+            return n
+
+    def count(self) -> int:
+        with Session(self._engine) as s:
+            return s.query(CatalogOfferRow).count()

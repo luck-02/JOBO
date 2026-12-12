@@ -4,10 +4,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Offres : "demo" ou "france_travail"
+    # Offres : "demo", "france_travail" (en direct) ou "catalog" (offres réelles importées en base chaque jour)
     offers_provider: str = "demo"
     france_travail_client_id: str = ""
     france_travail_client_secret: str = ""
+    # Import du catalogue (python -m app.jobs.import_offers) : sources actives selon les clés présentes
+    lba_api_token: str = ""
+    lba_api_url: str = ""                 # vide = URL officielle
+    import_departements: str = "44,35,49,85,56,29,22,53,72,75,92,93,94,69,33,31,13,59,67,34,06,38"
+    import_contrats: str = "alternance,stage,cdi"
+    import_max_par_zone: int = 300        # offres France Travail max par département et contrat
 
     # Rédaction : "demo" ou "anthropic"
     writer_provider: str = "demo"

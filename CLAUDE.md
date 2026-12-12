@@ -35,6 +35,10 @@ Produit freemium : invité (quota bas, pas d'image ni de questions IA), inscrit,
   filtre des associations par besoin et par ville (champ `ville` vide = national), étapes du parcours calculées depuis les données), `GuideService`, routes `/api/guide/*`,
   `/api/orientation/*`, `/api/parcours`. Les contenus (articles, associations, aides, métiers, filières, quiz)
   sont dans `backend/app/content/*.json` (port `ContentSource`) : on les modifie sans toucher au code.
+- Catalogue d'offres réelles : `python -m app.jobs.import_offers` (planifié chaque jour par
+  `.github/workflows/import-offres.yml`) collecte France Travail + La bonne alternance (port `OfferFeed`), trie dans
+  `domain/catalog.py` (écoles/CFA exclus, doublons, expiration), range dans `catalog_offers` (`SqlOfferCatalog`).
+  `OFFERS_PROVIDER=catalog` lit cette table (offres de démo tant qu'elle est vide).
 - Lettre type (`Profile.lettre_base`, `/api/profile/lettre`) : modèle de ton pour la lettre, jamais source de faits.
 
 ## Règles produit non négociables

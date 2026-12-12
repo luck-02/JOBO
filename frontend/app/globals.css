@@ -650,3 +650,9 @@ html[data-ambiance="bonbon"][data-theme] {
 .match-titre { text-align: center; font-family: var(--font-title); font-weight: 800; font-size: 1.6rem; margin: 6px 0 0; color: var(--primary-ink);
   animation: quiz-pop .4s .35s both; }
 [data-style="sobre"] :is(.swipe-visuel, .swipe-emoji, .swipe-info, .match-bulle) { border-width: 1px; }
+
+/* Infos pratiques d'une offre (salaire, durée, niveau...) */
+.infos-offre { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; margin: 12px 0; }
+.infos-offre div { min-width: 0; }
+.infos-offre dt { font-size: .75rem; color: var(--muted); }
+.infos-offre dd { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }

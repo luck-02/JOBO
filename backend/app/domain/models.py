@@ -94,6 +94,20 @@ class Offer(OfferSummary):
     url: str = ""
     siret: str = ""
     source: str = ""
+    # Infos complètes des offres collectées (France Travail, La bonne alternance) ; vides si inconnues
+    salaire: str = ""
+    temps_travail: str = ""        # ex. « Temps plein, 35 h » ou rythme de l'alternance
+    experience: str = ""
+    niveau: str = ""               # diplôme visé ou qualification
+    debut: str = ""                # date de début du contrat (AAAA-MM-JJ)
+    duree: str = ""                # ex. « 24 mois »
+    teletravail: str = ""
+    secteur: str = ""
+    effectif: str = ""
+    entreprise_description: str = ""
+    entreprise_site: str = ""
+    nb_postes: int = 0
+    date_expiration: str = ""      # AAAA-MM-JJ
 
 
 @dataclass
